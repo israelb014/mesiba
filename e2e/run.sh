@@ -49,6 +49,8 @@ prepare_device() {
   adb root > /dev/null 2>&1 || true
   adb wait-for-device
   sleep 2
+  adb shell settings put global hide_error_dialogs 1
+  adb shell settings put secure anr_show_background 0
   adb shell settings put global auto_time 0
   adb shell settings put global auto_time_zone 0
   adb shell cmd alarm set-timezone Asia/Jerusalem > /dev/null 2>&1 || adb shell setprop persist.sys.timezone Asia/Jerusalem
@@ -67,7 +69,8 @@ fresh() {
   adb shell cmd statusbar collapse > /dev/null 2>&1 || true
 }
 
-launch() { adb shell am start -n $PKG/.MainActivity > /dev/null; sleep 2; }
+close_dialogs() { adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true; }
+launch() { close_dialogs; adb shell am start -n $PKG/.MainActivity > /dev/null; sleep 2; }
 go_home() { adb shell input keyevent KEYCODE_HOME; sleep 1; }
 
 onboard() { # onboard <weight> <weekday>
@@ -306,6 +309,9 @@ run() { # run <label> <function>
 }
 
 prepare_device
+# נותנים למערכת להתייצב אחרי העלייה, לפני שמתחילים להזיז שעון
+sleep 45
+close_dialogs
 adb install -r "$APK" > /dev/null || { echo "could not install $APK"; exit 1; }
 adb shell dumpsys package $PKG | grep -m1 versionName
 
