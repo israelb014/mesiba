@@ -21,6 +21,7 @@ appId: com.ibfix.mesiba
 - takeScreenshot: 02a-weigh-sheet
 - tapOn:
     id: "sheet-save"
+    waitToSettleTimeoutMs: 200
 - extendedWaitUntil:
     visible: "שיא חדש!"
     timeout: 15000

@@ -34,7 +34,7 @@ export function App() {
 
   const toast = useCallback((t: string) => {
     setToastText(t);
-    window.setTimeout(() => setToastText((c) => (c === t ? null : c)), 2600);
+    window.setTimeout(() => setToastText((c) => (c === t ? null : c)), 4000);
   }, []);
   const push = (s: Screen) => setStack((st) => (st[st.length - 1] === s ? st : [...st, s]));
   const pop = useCallback(() => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st)), []);
