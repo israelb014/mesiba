@@ -22,13 +22,49 @@ log() { echo; echo "=== $* ==="; }
 fail() { echo "ASSERTION FAILED: $*" >&2; return 1; }
 
 # ---------- עזרי מכשיר ----------
-shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true; }
+shot() { timeout 30 adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true; [ -s "$OUT/$1.png" ] || rm -f "$OUT/$1.png"; }
 
 flow() { # flow <file> [KEY=VALUE...]
   local name="$1"; shift
   local args=()
   for kv in "$@"; do args+=(-e "$kv"); done
-  maestro test "${args[@]}" --debug-output "$OUT/debug/$name" "$FLOWS/$name.yaml"
+  timeout 900 maestro test "${args[@]}" --debug-output "$OUT/debug/$name" "$FLOWS/$name.yaml"
+  local rc=$?
+  collect_shots "$name"
+  return $rc
+}
+
+# Maestro שומר את הצילומים בתיקייה נסתרת; מעתיקים אותם לתיקיית הפלט
+collect_shots() {
+  local f base
+  while IFS= read -r f; do
+    base="$(basename "$f")"
+    case "$base" in
+      screenshot-*) base="FAILED-$1-$(echo "$base" | tr -cd 'A-Za-z0-9._-')" ;;
+    esac
+    cp -f "$f" "$OUT/$base" 2> /dev/null || true
+  done < <(find "$OUT/debug/$1" "$OUT" -maxdepth 6 -name '*.png' -path '*/.maestro/*' 2> /dev/null)
+}
+
+device_ok() { timeout 15 adb shell true > /dev/null 2>&1; }
+
+# אם האמולטור נעלם — מדפיסים אבחון ומחכים שיחזור
+ensure_device() {
+  device_ok && return 0
+  echo "!!! device is not reachable"
+  timeout 10 adb devices || true
+  pgrep -fa qemu | cut -c1-200 || echo "no qemu process"
+  free -m || true
+  sudo dmesg 2> /dev/null | tail -25 || true
+  tail -60 "$OUT/logcat.txt" 2> /dev/null || true
+  timeout 240 adb wait-for-device || { echo "!!! device did not come back"; return 1; }
+  local t=0
+  until [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ]; do
+    sleep 3; t=$((t + 3)); [ "$t" -lt 240 ] || return 1
+  done
+  echo "!!! device came back (uptime: $(adb shell uptime | tr -d '\r'))"
+  sleep 20
+  prepare_device
 }
 
 set_clock() { # set_clock "YYYY-MM-DD HH:MM:SS" (שעון ישראל)
@@ -303,8 +339,9 @@ run() { # run <label> <function>
     shot "FAILED-$2"
     echo "--- active notifications: [$(notif_ids)]"
     echo "--- view hierarchy at failure:"
-    maestro hierarchy 2> /dev/null | grep -o '"\(text\|resource-id\|accessibilityText\|hintText\)" *: *"[^"]\+"' | head -80 || true
-    adb logcat -d -t 300 2> /dev/null | grep -E "Capacitor|chromium|AndroidRuntime" | tail -30 || true
+    timeout 90 maestro hierarchy 2> /dev/null | grep -o '"\(text\|resource-id\|accessibilityText\|hintText\)" *: *"[^"]\+"' | head -80 || true
+    timeout 30 adb logcat -d -t 300 2> /dev/null | grep -E "Capacitor|chromium|AndroidRuntime" | tail -30 || true
+    ensure_device || { echo "emulator is gone, stopping"; printf '%s\n' "${RESULTS[@]}" | tee "$OUT/summary.txt"; exit 1; }
   fi
 }
 
@@ -314,6 +351,11 @@ sleep 45
 close_dialogs
 adb install -r "$APK" > /dev/null || { echo "could not install $APK"; exit 1; }
 adb shell dumpsys package $PKG | grep -m1 versionName
+
+# לוג המכשיר נשמר לקובץ לאורך כל הריצה
+( while true; do timeout 20 adb wait-for-device && adb logcat -v time >> "$OUT/logcat.txt" 2> /dev/null; sleep 3; done ) &
+LOGCAT_PID=$!
+trap 'kill $LOGCAT_PID 2> /dev/null; pkill -f "adb logcat" 2> /dev/null' EXIT
 
 ONLY="${E2E_ONLY:-}"
 want() { [ -z "$ONLY" ] || echo " $ONLY " | grep -q " $1 "; }
