@@ -34,8 +34,7 @@ appId: com.ibfix.mesiba
     visible: "הגדרות"
     timeout: 15000
 - scrollUntilVisible:
-    element:
-      id: "set-backup"
+    element: "עוד לא נעשה גיבוי"
     direction: DOWN
 - takeScreenshot: 09a-settings-backup
 - tapOn:

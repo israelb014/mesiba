@@ -10,8 +10,7 @@ appId: com.ibfix.mesiba
     visible: "הגדרות"
     timeout: 15000
 - scrollUntilVisible:
-    element:
-      id: "set-restore"
+    element: "עוד לא נעשה גיבוי"
     direction: DOWN
 - assertVisible: "עוד לא נעשה גיבוי"
 - tapOn:
