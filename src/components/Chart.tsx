@@ -109,7 +109,17 @@ export function WeightChart({
   const marks = injectionDays.filter((k) => k >= from && k <= to);
 
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="גרף משקל">
+    <svg
+      id="weight-chart"
+      className="chart"
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={
+        data.length
+          ? `גרף משקל: ${data.length} שקילות, אחרונה ${data[data.length - 1].kg.toFixed(1)}`
+          : 'גרף משקל: אין שקילות'
+      }
+    >
       <defs>
         <linearGradient id="chart-f" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FF4D8D" stopOpacity="0.62" />

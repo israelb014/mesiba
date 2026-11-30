@@ -35,7 +35,11 @@ export function SettingsScreen({
     void refreshPerms();
     const h = () => document.visibilityState === 'visible' && void refreshPerms();
     document.addEventListener('visibilitychange', h);
-    return () => document.removeEventListener('visibilitychange', h);
+    const id = window.setInterval(h, 2000);
+    return () => {
+      document.removeEventListener('visibilitychange', h);
+      window.clearInterval(id);
+    };
   }, []);
 
   const toggleDay = (d: number) => {
@@ -62,7 +66,7 @@ export function SettingsScreen({
         <section className="card set">
           <h2>זריקה</h2>
           <Row label="יום בשבוע">
-            <SelectValue label="יום בשבוע" value={s.injWeekday} options={WEEKDAYS.map((l, v) => ({ v, l }))} onChange={(v) => set({ injWeekday: v })} />
+            <SelectValue id="set-inj-weekday" label="יום בשבוע" value={s.injWeekday} options={WEEKDAYS.map((l, v) => ({ v, l }))} onChange={(v) => set({ injWeekday: v })} />
           </Row>
           <Row label="שעת תזכורת">
             <PickerValue type="time" label="שעת תזכורת" value={s.injTime} display={s.injTime} onChange={(v) => set({ injTime: v })} />
@@ -121,7 +125,7 @@ export function SettingsScreen({
               </Row>
               <div className="days" role="group" aria-label="ימי שקילה">
                 {WEEKDAYS_SHORT.map((l, d) => (
-                  <button key={d} className={s.weighDays.includes(d) ? 'on' : ''} aria-pressed={s.weighDays.includes(d)} onClick={() => toggleDay(d)}>
+                  <button key={d} id={`weigh-day-${d}`} className={s.weighDays.includes(d) ? 'on' : ''} aria-pressed={s.weighDays.includes(d)} onClick={() => toggleDay(d)}>
                     {l}
                   </button>
                 ))}
@@ -165,10 +169,11 @@ export function SettingsScreen({
           <h2>גיבוי</h2>
           <div className="set-btns">
             <button
+              id="set-backup"
               className="btn btn-grad"
               onClick={async () => {
                 try {
-                  await actions.backupNow();
+                  if (await actions.backupNow()) toast('הגיבוי נשמר');
                 } catch {
                   toast('הגיבוי לא נשמר');
                 }
@@ -176,7 +181,7 @@ export function SettingsScreen({
             >
               גבה עכשיו
             </button>
-            <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}>
+            <button id="set-restore" className="btn btn-ghost" onClick={() => fileRef.current?.click()}>
               שחזר מקובץ
             </button>
             <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => pickFile(e.target.files?.[0])} />

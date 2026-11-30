@@ -1,0 +1,43 @@
+# 3. "הזרקתי": החלון מציג צד, מינון ושעה; אחרי שמירה הצד מתהפך ומנה יורדת מהעט
+appId: com.ibfix.mesiba
+---
+- assertVisible: ".*צד שמאל.*"
+- tapOn:
+    id: "home-inject"
+- extendedWaitUntil:
+    visible:
+      id: "sheet-save"
+    timeout: 15000
+- assertVisible:
+    id: "side-left"
+    checked: true
+- assertVisible:
+    id: "side-right"
+    checked: false
+- assertVisible: "מינון"
+- assertVisible: "2.5 מ.ג"
+- assertVisible: "היום"
+- assertVisible: "\\d\\d:\\d\\d"
+- takeScreenshot: 03a-inject-sheet
+- tapOn:
+    id: "sheet-save"
+- extendedWaitUntil:
+    visible: ".*צד ימין.*"
+    timeout: 15000
+- takeScreenshot: 03b-home-after-inject
+- assertVisible: ".*7 ימים.*"
+- tapOn:
+    id: "home-ring"
+- extendedWaitUntil:
+    visible: "הזריקות שלי"
+    timeout: 15000
+- assertVisible: "נותרו 3 מתוך 4"
+- assertVisible: "שמאל"
+- assertVisible: "2.5"
+- takeScreenshot: 03c-injections-screen
+- tapOn:
+    id: "btn-back"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 15000

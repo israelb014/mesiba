@@ -1,0 +1,19 @@
+# 6. מסמנים זריקה כדי לבטל את התזכורות
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 60000
+- tapOn:
+    id: "home-inject"
+- extendedWaitUntil:
+    visible:
+      id: "sheet-save"
+    timeout: 15000
+- tapOn:
+    id: "sheet-save"
+- extendedWaitUntil:
+    visible: ".*צד ימין.*"
+    timeout: 15000
+- takeScreenshot: 06c-marked

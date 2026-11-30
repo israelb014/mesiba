@@ -1,0 +1,33 @@
+# 10. גרסה 1.0.0 מה-Release: יוצרים נתונים (בלי מזהים, שלא היו בגרסה הזו)
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible: "המשך"
+    timeout: 120000
+- tapOn: "המשך"
+- extendedWaitUntil:
+    visible: "יאללה, מתחילות"
+    timeout: 20000
+- tapOn: "יאללה, מתחילות"
+- extendedWaitUntil:
+    visible: "הזרקתי"
+    timeout: 20000
+- tapOn: "הזרקתי"
+- extendedWaitUntil:
+    visible: "שמור"
+    timeout: 15000
+- tapOn: "שמור"
+- extendedWaitUntil:
+    visible: ".*צד ימין.*"
+    timeout: 15000
+- tapOn: "שקילה חדשה"
+- extendedWaitUntil:
+    visible: "שמור"
+    timeout: 15000
+- tapOn: "הוסף 1"
+- tapOn: "הוסף 1"
+- tapOn: "שמור"
+- extendedWaitUntil:
+    visible: "72.0"
+    timeout: 15000
+- takeScreenshot: 10a-version-1.0.0-with-data

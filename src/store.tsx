@@ -3,7 +3,7 @@ import { backupFileName, buildBackup, parseBackup } from './lib/backup';
 import * as db from './lib/db';
 import type { AppData } from './lib/db';
 import { consumeDose, isNewRecord } from './lib/logic';
-import { shareFile } from './lib/native';
+import { saveFile } from './lib/native';
 import { reschedule, sendRxAlert } from './lib/notifications';
 import type { DayKey, Injection, Meta, Settings, Weight } from './lib/types';
 
@@ -16,7 +16,8 @@ interface Actions {
   saveWeight(w: Weight, replaceDate?: DayKey): Promise<boolean>;
   removeWeight(date: DayKey): Promise<void>;
   finishOnboarding(o: { startKg: number | null; weekday: number; lastInjection: DayKey | null }): Promise<void>;
-  backupNow(): Promise<void>;
+  /** מחזיר false אם המשתמשת ביטלה את חלון השמירה */
+  backupNow(): Promise<boolean>;
   restore(text: string): Promise<void>;
   resync(): void;
 }
@@ -117,9 +118,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       async backupNow() {
         const now = new Date();
         const meta = { ...cur().meta, lastBackupAt: now.getTime() };
-        await shareFile(backupFileName(now), buildBackup({ ...cur(), meta }, now));
+        const saved = await saveFile(backupFileName(now), buildBackup({ ...cur(), meta }, now));
+        if (!saved) return false;
         await db.saveMeta(meta);
         await refresh();
+        return true;
       },
       async restore(text) {
         const parsed = parseBackup(text);

@@ -144,7 +144,7 @@ export function App() {
 
   return (
     <>
-      <div className="stage" key={screen}>
+      <div className="stage" key={screen} inert={sheet != null || update != null}>
         {screen === 'home' && (
           <Home
             now={now}
@@ -206,7 +206,11 @@ export function App() {
         </Dialog>
       )}
 
-      {toastText && <div className="toast">{toastText}</div>}
+      {toastText && (
+        <div id="toast" className="toast" role="status">
+          {toastText}
+        </div>
+      )}
       <Confetti burst={burst} />
     </>
   );

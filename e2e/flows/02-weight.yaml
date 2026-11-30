@@ -1,0 +1,90 @@
+# 2. שקילה: הוספה, עריכה, מחיקה; הגרף והמספר בבית מתעדכנים
+appId: com.ibfix.mesiba
+---
+- assertVisible: "82.0"
+# הוספה
+- tapOn:
+    id: "home-fab"
+- extendedWaitUntil:
+    visible:
+      id: "sheet-save"
+    timeout: 15000
+- assertVisible: "כמה היום\\?"
+- repeat:
+    times: 5
+    commands:
+      - tapOn:
+          id: "step-minus-01"
+- assertVisible:
+    id: "weigh-num"
+    text: "81.5"
+- takeScreenshot: 02a-weigh-sheet
+- tapOn:
+    id: "sheet-save"
+- extendedWaitUntil:
+    visible: "שיא חדש!"
+    timeout: 15000
+- takeScreenshot: 02b-new-record
+- assertVisible: "81.5"
+- assertVisible: ".*ירדת 0.5.*"
+# מסך הגרף
+- tapOn: "81.5"
+- extendedWaitUntil:
+    visible: "המשקל שלי"
+    timeout: 15000
+- assertVisible: "גרף משקל: 1 שקילות, אחרונה 81.5"
+- assertVisible: "שקילות"
+- takeScreenshot: 02c-weight-screen
+# עריכה
+- tapOn:
+    id: "weight-edit"
+- extendedWaitUntil:
+    visible: "עריכת שקילה"
+    timeout: 15000
+- tapOn:
+    id: "step-minus-1"
+- assertVisible:
+    id: "weigh-num"
+    text: "80.5"
+- takeScreenshot: 02d-weigh-edit
+- tapOn:
+    id: "sheet-save"
+- extendedWaitUntil:
+    visible: "גרף משקל: 1 שקילות, אחרונה 80.5"
+    timeout: 15000
+- takeScreenshot: 02e-weight-edited
+- tapOn:
+    id: "btn-back"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 15000
+- assertVisible: "80.5"
+- assertVisible: ".*ירדת 1.5.*"
+- takeScreenshot: 02f-home-updated
+# מחיקה
+- tapOn: "80.5"
+- extendedWaitUntil:
+    visible: "המשקל שלי"
+    timeout: 15000
+- tapOn:
+    id: "weight-del"
+- extendedWaitUntil:
+    visible: "למחוק את השקילה\\?"
+    timeout: 15000
+- takeScreenshot: 02g-delete-dialog
+- tapOn:
+    id: "dlg-confirm"
+- extendedWaitUntil:
+    visible: "גרף משקל: אין שקילות"
+    timeout: 15000
+- assertVisible: "עדיין אין שקילות.*"
+- takeScreenshot: 02h-weight-empty
+- tapOn:
+    id: "btn-back"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 15000
+- assertVisible: "82.0"
+- assertNotVisible: ".*ירדת.*"

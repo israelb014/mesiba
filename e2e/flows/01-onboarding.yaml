@@ -1,0 +1,60 @@
+# 1. פתיחה ראשונה: משקל התחלה, יום זריקה, אישור הרשאות
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible:
+      id: "onb-next"
+    timeout: 120000
+- assertVisible: "מסיבה בתחת שלי"
+- takeScreenshot: 01a-onboarding
+- tapOn:
+    id: "onb-weight"
+- inputText: "82"
+- tapOn: "שלוש שאלות קצרות ומתחילות."
+- tapOn:
+    id: "onb-weekday"
+- takeScreenshot: 01b-weekday-picker
+- tapOn: "שלישי"
+- assertVisible: "שלישי"
+- takeScreenshot: 01c-onboarding-filled
+- tapOn:
+    id: "onb-next"
+# חלון ההרשאה של אנדרואיד להתראות
+- extendedWaitUntil:
+    visible:
+      id: ".*permission_allow_button"
+    timeout: 20000
+- takeScreenshot: 01d-notification-permission
+- tapOn:
+    id: ".*permission_allow_button"
+- extendedWaitUntil:
+    visible:
+      id: "perm-notif-ok"
+    timeout: 20000
+- assertVisible: "שהתזכורות יגיעו בזמן"
+- takeScreenshot: 01e-permissions-screen
+# חלון "ללא הגבלת סוללה"
+- tapOn:
+    id: "perm-battery-btn"
+- extendedWaitUntil:
+    visible:
+      id: "android:id/button1"
+    timeout: 20000
+- takeScreenshot: 01f-battery-dialog
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible:
+      id: "perm-battery-ok"
+    timeout: 20000
+- takeScreenshot: 01g-permissions-granted
+- tapOn:
+    id: "onb-finish"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 20000
+- assertVisible: "82.0"
+- assertVisible: ".*יום שלישי.*"
+- assertVisible: ".*צד שמאל.*"
+- takeScreenshot: 01h-home

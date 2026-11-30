@@ -43,7 +43,7 @@ export function Home({
     <div className="screen">
       <Header title="מסיבה בתחת שלי" onGear={onSettings} />
       <main className="home">
-        <button className="ring-btn" onClick={onOpenInjections} aria-label="היסטוריית זריקות">
+        <button id="home-ring" className="ring-btn" onClick={onOpenInjections}>
           <Ring progress={cd.days <= 0 ? 1 : cd.progress} warn={late}>
             {cd.days === 0 ? (
               <>
@@ -72,11 +72,11 @@ export function Home({
           {s.doseMg} מ"ג <i>·</i> צד {SIDE_LABEL[side]}
         </p>
 
-        <button className="btn btn-grad btn-xl" onClick={onInject}>
+        <button id="home-inject" className="btn btn-grad btn-xl" onClick={onInject}>
           הזרקתי
         </button>
 
-        <section className="card wcard" onClick={onOpenWeight} role="button" tabIndex={0}>
+        <section id="home-weight" className="card wcard" onClick={onOpenWeight}>
           <div className="wcard-top">
             <div className="wcard-num">
               <strong>{current != null ? fmtKg(current) : '—'}</strong>
@@ -91,6 +91,7 @@ export function Home({
           <div className="wcard-bottom">
             <Sparkline weights={weights} from={addDays(today, -30)} to={today} />
             <button
+              id="home-fab"
               className="fab"
               aria-label="שקילה חדשה"
               onClick={(e) => {

@@ -1,0 +1,51 @@
+# 9. שחזור אחרי מחיקת כל הנתונים
+appId: com.ibfix.mesiba
+---
+- assertVisible: "70.0"
+- assertVisible: ".*צד שמאל.*"
+- takeScreenshot: 09d-home-after-wipe
+- tapOn:
+    id: "btn-gear"
+- extendedWaitUntil:
+    visible: "הגדרות"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "set-restore"
+    direction: DOWN
+- assertVisible: "עוד לא נעשה גיבוי"
+- tapOn:
+    id: "set-restore"
+- extendedWaitUntil:
+    visible: "mesiba-backup.*"
+    timeout: 30000
+- takeScreenshot: 09e-file-picker
+- tapOn: "mesiba-backup.*"
+- extendedWaitUntil:
+    visible: "לשחזר מהגיבוי\\?"
+    timeout: 30000
+- takeScreenshot: 09f-restore-confirm
+- tapOn:
+    id: "dlg-confirm"
+- extendedWaitUntil:
+    visible: "הנתונים שוחזרו"
+    timeout: 20000
+- assertVisible: "גיבוי אחרון:.*"
+- takeScreenshot: 09g-restored
+- tapOn:
+    id: "btn-back"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 15000
+- assertVisible: "81.5"
+- assertVisible: ".*ירדת 0.5.*"
+- assertVisible: ".*צד ימין.*"
+- takeScreenshot: 09h-home-restored
+- tapOn:
+    id: "home-ring"
+- extendedWaitUntil:
+    visible: "הזריקות שלי"
+    timeout: 15000
+- assertVisible: "נותרו 3 מתוך 4"
+- assertVisible: "שמאל"

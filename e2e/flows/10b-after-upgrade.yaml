@@ -1,0 +1,37 @@
+# 10. אחרי התקנת הגרסה החדשה מעל 1.0.0: הנתונים נשמרו
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 120000
+- assertVisible: "72.0"
+- assertVisible: ".*צד ימין.*"
+- takeScreenshot: 10b-home-after-upgrade
+- tapOn:
+    id: "home-ring"
+- extendedWaitUntil:
+    visible: "הזריקות שלי"
+    timeout: 15000
+- assertVisible: "נותרו 3 מתוך 4"
+- assertVisible: "שמאל"
+- takeScreenshot: 10c-injections-after-upgrade
+- tapOn:
+    id: "btn-back"
+- tapOn: "72.0"
+- extendedWaitUntil:
+    visible: "גרף משקל: 1 שקילות, אחרונה 72.0"
+    timeout: 15000
+- takeScreenshot: 10d-weight-after-upgrade
+- tapOn:
+    id: "btn-back"
+- tapOn:
+    id: "btn-gear"
+- extendedWaitUntil:
+    visible: "הגדרות"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "גרסה נוכחית"
+    direction: DOWN
+- assertVisible: ${VERSION}
+- takeScreenshot: 10e-settings-version

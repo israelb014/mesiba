@@ -1,0 +1,4 @@
+# צילום מסך בלבד. משתנה: NAME
+appId: com.ibfix.mesiba
+---
+- takeScreenshot: ${NAME}
