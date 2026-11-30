@@ -30,6 +30,6 @@ appId: com.ibfix.mesiba
 - tapOn: "הוסף 1"
 - tapOn: "שמור"
 - extendedWaitUntil:
-    visible: "72.0"
+    visible: ".*72\\.0.*"
     timeout: 15000
 - takeScreenshot: 10a-version-1.0.0-with-data

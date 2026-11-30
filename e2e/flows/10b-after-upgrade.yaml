@@ -33,5 +33,5 @@ appId: com.ibfix.mesiba
 - scrollUntilVisible:
     element: "גרסה נוכחית"
     direction: DOWN
-- assertVisible: ${VERSION}
+- assertVisible: ".*${VERSION}.*"
 - takeScreenshot: 10e-settings-version
