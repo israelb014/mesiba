@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # אפליקציה אישית בהתקנה ידנית: ה-keystore והסיסמה שמורים בריפו בכוונה.
+  # אסור להחליף את ה-keystore אי פעם — אחרת עדכונים לא יותקנו.
+  MESIBA_KEYSTORE_PASSWORD: xtPfc57uvyiNCqKQbqVv
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build web
+        run: npm run build
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Read version
+        id: ver
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed APK
+        working-directory: android
+        run: |
+          ./gradlew assembleRelease --no-daemon \
+            -PappVersionName=${{ steps.ver.outputs.version }} \
+            -PappVersionCode=${{ github.run_number }}
+
+      - name: Verify signature
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cp android/app/build/outputs/apk/release/app-release.apk mesiba.apk
+          "$BT/apksigner" verify --print-certs mesiba.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.ver.outputs.version }}
+        run: |
+          NOTES="גרסה ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" mesiba.apk --clobber
+            gh release edit "$TAG" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" mesiba.apk --title "$TAG" --notes "$NOTES" --target "$GITHUB_SHA" --latest
+          fi
