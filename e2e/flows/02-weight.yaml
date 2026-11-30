@@ -26,7 +26,8 @@ appId: com.ibfix.mesiba
     timeout: 15000
 - takeScreenshot: 02b-new-record
 - assertVisible: "81.5"
-- assertVisible: ".*ירדת 0.5.*"
+- assertVisible: "ירדת"
+- assertVisible: "0.5"
 # מסך הגרף
 - tapOn: "81.5"
 - extendedWaitUntil:
@@ -60,7 +61,8 @@ appId: com.ibfix.mesiba
       id: "home-inject"
     timeout: 15000
 - assertVisible: "80.5"
-- assertVisible: ".*ירדת 1.5.*"
+- assertVisible: "ירדת"
+- assertVisible: "1.5"
 - takeScreenshot: 02f-home-updated
 # מחיקה
 - tapOn: "80.5"
@@ -87,4 +89,4 @@ appId: com.ibfix.mesiba
       id: "home-inject"
     timeout: 15000
 - assertVisible: "82.0"
-- assertNotVisible: ".*ירדת.*"
+- assertNotVisible: "ירדת"

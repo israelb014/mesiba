@@ -18,6 +18,8 @@ export MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
 rm -rf "$OUT" && mkdir -p "$OUT/debug"
 cd "$OUT"
 
+# כמו grep -q, אבל קורא את כל הקלט (כדי שלא ייכשל עם pipefail)
+gq() { grep "$@" > /dev/null; }
 log() { echo; echo "=== $* ==="; }
 fail() { echo "ASSERTION FAILED: $*" >&2; return 1; }
 
@@ -118,10 +120,10 @@ onboard() { # onboard <weight> <weekday>
 dump_notifs() { adb shell dumpsys notification --noredact 2> /dev/null | tr -d '\r'; }
 
 notif_ids() { # מזהי ההתראות המוצגות כרגע של האפליקציה
-  dump_notifs | grep -o "NotificationRecord([^:]*: pkg=$PKG [^ ]* id=[0-9]*" | sed 's/.*id=//' | sort -n | uniq | tr '\n' ' ' | sed 's/ $//'
+  dump_notifs | grep -o "NotificationRecord([^:]*: pkg=$PKG [^ ]* id=[0-9]*" | sed 's/.*id=//' | grep -v '^2147483647$' | sort -n | uniq | tr '\n' ' ' | sed 's/ $//' || true
 }
 
-has_notif() { notif_ids | tr ' ' '\n' | grep -qx "$1"; }
+has_notif() { notif_ids | tr ' ' '\n' | gq -x "$1"; }
 
 wait_notif() { # wait_notif <id> [seconds]
   local id="$1" limit="${2:-150}" t=0
@@ -137,7 +139,7 @@ wait_notif() { # wait_notif <id> [seconds]
   echo "notification $id shown (after ${t}s). active: [$(notif_ids)]"
 }
 
-assert_notif_text() { dump_notifs | grep -q "$1" || { fail "no notification with text: $1"; return 1; }; echo "notification text ok: $1"; }
+assert_notif_text() { dump_notifs | gq "$1" || { fail "no notification with text: $1"; return 1; }; echo "notification text ok: $1"; }
 
 assert_ids() { # assert_ids "<expected ids>" <label>
   local got; got="$(notif_ids)"
@@ -158,8 +160,8 @@ s01_onboarding() {
   set_clock "2026-12-06 06:30:00"
   launch
   flow 01-onboarding
-  adb shell dumpsys package $PKG | grep -q "android.permission.POST_NOTIFICATIONS: granted=true" || fail "POST_NOTIFICATIONS not granted"
-  adb shell dumpsys deviceidle whitelist | grep -q "$PKG" || fail "app is not exempt from battery optimisation"
+  adb shell dumpsys package $PKG | gq "android.permission.POST_NOTIFICATIONS: granted=true" || fail "POST_NOTIFICATIONS not granted"
+  adb shell dumpsys deviceidle whitelist | gq "$PKG" || fail "app is not exempt from battery optimisation"
   echo "permissions granted; battery optimisation disabled"
 }
 
@@ -265,6 +267,7 @@ s07_shabbat_and_holiday() {
 }
 
 s08_reboot() {
+  adb install -r "$APK" > /dev/null || true
   # תאריך יחסי לזמן האמיתי, כי אחרי אתחול האמולטור חוזר לשעון האמיתי
   local sunday monday
   sunday=$(date -d "next sunday + 7 days" +%F)
@@ -298,10 +301,10 @@ s09_backup_restore() {
   onboard 82 "ראשון"
   flow 09a-backup
   adb shell ls -la /sdcard/Download/ | tr -d '\r'
-  adb shell ls /sdcard/Download/ | grep -q "mesiba-backup-2026-12-06.json" || { fail "backup file not found in Downloads"; return 1; }
+  adb shell ls /sdcard/Download/ | gq "mesiba-backup-2026-12-06.json" || { fail "backup file not found in Downloads"; return 1; }
   adb shell cat /sdcard/Download/mesiba-backup-2026-12-06.json > "$OUT/mesiba-backup-2026-12-06.json"
-  grep -q '"schema": 1' "$OUT/mesiba-backup-2026-12-06.json" || { fail "backup has no schema number"; return 1; }
-  grep -q '"kg": 81.5' "$OUT/mesiba-backup-2026-12-06.json" || { fail "backup is missing the weight"; return 1; }
+  gq '"schema": 1' "$OUT/mesiba-backup-2026-12-06.json" || { fail "backup has no schema number"; return 1; }
+  gq '"kg": 81.5' "$OUT/mesiba-backup-2026-12-06.json" || { fail "backup is missing the weight"; return 1; }
   # מוחקים את כל הנתונים
   fresh
   onboard 70 "שני"
@@ -311,7 +314,7 @@ s09_backup_restore() {
 s10_upgrade() {
   adb uninstall $PKG > /dev/null 2>&1 || true
   adb install "$OLD_APK" > /dev/null
-  adb shell dumpsys package $PKG | grep -m1 versionName
+  adb shell dumpsys package $PKG | sed -n '/versionName/p'
   adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
   adb shell dumpsys deviceidle whitelist +$PKG > /dev/null
   set_clock "2026-12-06 10:00:00"
@@ -319,7 +322,7 @@ s10_upgrade() {
   flow 10a-old-version
   go_home
   adb install -r "$APK" > /dev/null || { fail "could not install the new version over 1.0.0"; return 1; }
-  adb shell dumpsys package $PKG | grep -m1 versionName | grep -q "$VERSION" || { fail "installed version is not $VERSION"; return 1; }
+  adb shell dumpsys package $PKG | sed -n '/versionName/p' | gq "$VERSION" || { fail "installed version is not $VERSION"; return 1; }
   launch
   flow 10b-after-upgrade "VERSION=$VERSION"
 }
@@ -350,7 +353,7 @@ prepare_device
 sleep 45
 close_dialogs
 adb install -r "$APK" > /dev/null || { echo "could not install $APK"; exit 1; }
-adb shell dumpsys package $PKG | grep -m1 versionName
+adb shell dumpsys package $PKG | sed -n '/versionName/p'
 
 # לוג המכשיר נשמר לקובץ לאורך כל הריצה
 ( while true; do timeout 20 adb wait-for-device && adb logcat -v time >> "$OUT/logcat.txt" 2> /dev/null; sleep 3; done ) &
@@ -358,7 +361,7 @@ LOGCAT_PID=$!
 trap 'kill $LOGCAT_PID 2> /dev/null; pkill -f "adb logcat" 2> /dev/null' EXIT
 
 ONLY="${E2E_ONLY:-}"
-want() { [ -z "$ONLY" ] || echo " $ONLY " | grep -q " $1 "; }
+want() { [ -z "$ONLY" ] || echo " $ONLY " | gq " $1 "; }
 
 want 1 && run "1. onboarding and permissions" s01_onboarding
 want 2 && run "2. weight: add, edit, delete" s02_weight

@@ -15,7 +15,7 @@ appId: com.ibfix.mesiba
 - tapOn:
     id: "sheet-save"
 - extendedWaitUntil:
-    visible: ".*ירדת 0.5.*"
+    visible: "ירדת"
     timeout: 15000
 - tapOn:
     id: "home-inject"

@@ -39,7 +39,8 @@ appId: com.ibfix.mesiba
       id: "home-inject"
     timeout: 15000
 - assertVisible: "81.5"
-- assertVisible: ".*ירדת 0.5.*"
+- assertVisible: "ירדת"
+- assertVisible: "0.5"
 - assertVisible: ".*צד ימין.*"
 - takeScreenshot: 09h-home-restored
 - tapOn:

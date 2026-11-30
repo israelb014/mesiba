@@ -20,7 +20,9 @@ appId: com.ibfix.mesiba
 - extendedWaitUntil:
     visible: ".*צד ימין.*"
     timeout: 15000
-- tapOn: "שקילה חדשה"
+# בגרסה 1.0.0 כפתור ה"+" לא נחשף לנגישות, אז לוחצים לפי מיקום
+- tapOn:
+    point: "85%,78%"
 - extendedWaitUntil:
     visible: "שמור"
     timeout: 15000
