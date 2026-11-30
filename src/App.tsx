@@ -43,7 +43,7 @@ export function App() {
   const pendingInject = useRef(false);
   const [injectSignal, setInjectSignal] = useState(0);
   useEffect(() => {
-    void initNotifications(() => {
+    initNotifications(() => {
       pendingInject.current = true;
       setInjectSignal((n) => n + 1);
     });
@@ -67,9 +67,11 @@ export function App() {
       }
     };
     document.addEventListener('visibilitychange', onVis);
+    const resume = isNative ? CapApp.addListener('resume', onVis) : null;
     return () => {
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', onVis);
+      void resume?.then((h) => h.remove());
     };
   }, [actions]);
 
@@ -89,19 +91,30 @@ export function App() {
     };
   }, []);
 
-  // בדיקת עדכון — פעם ביום לכל היותר
-  const checked = useRef(false);
-  useEffect(() => {
-    if (!onboarded || checked.current) return;
-    checked.current = true;
-    if (Date.now() - data.meta.lastUpdateCheck < DAY) return;
+  // בדיקת עדכון — בכל פתיחה, פעם ביום לכל היותר
+  const metaRef = useRef(data.meta);
+  metaRef.current = data.meta;
+  const checking = useRef(false);
+  const autoCheck = useCallback(() => {
+    if (checking.current || Date.now() - metaRef.current.lastUpdateCheck < DAY) return;
+    checking.current = true;
     checkUpdate()
       .then(async (u) => {
         await actions.updateMeta({ lastUpdateCheck: Date.now() });
         if (u) setUpdate(u);
       })
-      .catch(() => {});
-  }, [onboarded, data.meta.lastUpdateCheck, actions]);
+      .catch(() => {})
+      .finally(() => {
+        checking.current = false;
+      });
+  }, [actions]);
+  useEffect(() => {
+    if (!onboarded) return;
+    autoCheck();
+    const onVis = () => document.visibilityState === 'visible' && autoCheck();
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [onboarded, autoCheck]);
 
   const manualCheck = async (): Promise<'none' | 'found' | 'error'> => {
     try {

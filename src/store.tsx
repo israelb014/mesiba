@@ -54,7 +54,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const cur = () => ref.current!;
     return {
       async updateSettings(patch) {
-        await db.saveSettings({ ...cur().settings, ...patch });
+        const next = { ...cur().settings, ...patch };
+        await db.saveSettings(next);
+        // אחרי חידוש מלאי, התראת המרשם יכולה להישלח שוב בפעם הבאה
+        if (cur().meta.rxAlertSent && (next.pensAtHome > 0 || next.dosesLeft > 1)) {
+          await db.saveMeta({ ...cur().meta, rxAlertSent: false });
+        }
         await refresh();
       },
       async updateMeta(patch) {

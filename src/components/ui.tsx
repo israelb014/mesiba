@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { fmtDate, dayKey } from '../lib/dates';
 import { BackIcon, CloseIcon, GearIcon } from './Icons';
 
@@ -104,14 +104,6 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
   );
 }
 
-function openPicker(el: HTMLInputElement | null) {
-  try {
-    el?.showPicker?.();
-  } catch {
-    el?.focus();
-  }
-}
-
 /** ערך מוצג עם input מקורי שקוף מעליו (בורר תאריך/שעה של אנדרואיד) */
 export function PickerValue({
   type,
@@ -130,12 +122,10 @@ export function PickerValue({
   className?: string;
   label: string;
 }) {
-  const ref = useRef<HTMLInputElement>(null);
   return (
-    <span className={`pick ${className}`} onClick={() => openPicker(ref.current)}>
+    <span className={`pick ${className}`}>
       <span>{display}</span>
       <input
-        ref={ref}
         type={type}
         value={value}
         max={max}

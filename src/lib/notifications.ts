@@ -15,14 +15,12 @@ const INJECT_ACTION_TYPE = 'INJECT';
 const RX_ID = 9000;
 
 let ready: Promise<void> | null = null;
+let listening = false;
 
-export function initNotifications(onInject: () => void): Promise<void> {
-  if (!isNative) return Promise.resolve();
+/** יוצר ערוצים (זריקה, שקילה, כללי) וכפתור פעולה — פעם אחת */
+function setup(): Promise<void> {
   if (!ready) {
     ready = (async () => {
-      await LocalNotifications.addListener('localNotificationActionPerformed', (e) => {
-        if (e.notification.actionTypeId === INJECT_ACTION_TYPE) onInject();
-      });
       await LocalNotifications.createChannel({
         id: 'injection',
         name: 'זריקה',
@@ -48,9 +46,19 @@ export function initNotifications(onInject: () => void): Promise<void> {
       await LocalNotifications.registerActionTypes({
         types: [{ id: INJECT_ACTION_TYPE, actions: [{ id: 'done', title: 'הזרקתי' }] }],
       });
-    })().catch((e) => console.warn('notifications init', e));
+    })().catch((e) => console.warn('notifications setup', e));
   }
   return ready;
+}
+
+/** מאזין ללחיצה על התראת זריקה או על הכפתור "הזרקתי" שבה */
+export function initNotifications(onInject: () => void): void {
+  if (!isNative || listening) return;
+  listening = true;
+  void LocalNotifications.addListener('localNotificationActionPerformed', (e) => {
+    if (e.notification.actionTypeId === INJECT_ACTION_TYPE) onInject();
+  });
+  void setup();
 }
 
 export async function hasNotificationPermission(): Promise<boolean> {
@@ -82,7 +90,7 @@ export function reschedule(data: AppData, opts: { clearDelivered?: boolean } = {
 }
 
 async function doReschedule(data: AppData, opts: { clearDelivered?: boolean }): Promise<void> {
-  await ready;
+  await setup();
   const pending = await LocalNotifications.getPending();
   const cancel = pending.notifications.filter((n) => n.id !== RX_ID).map((n) => ({ id: n.id }));
   if (cancel.length) await LocalNotifications.cancel({ notifications: cancel });
@@ -126,7 +134,7 @@ async function doReschedule(data: AppData, opts: { clearDelivered?: boolean }): 
 /** התראה חד-פעמית: נשארה זריקה אחרונה ואין עטים בבית */
 export async function sendRxAlert(): Promise<void> {
   if (!isNative || !(await hasNotificationPermission())) return;
-  await ready;
+  await setup();
   const now = new Date();
   const windows = blockedWindows(now, new Date(now.getTime() + 7 * 86400000));
   const w = windowAt(windows, now);
