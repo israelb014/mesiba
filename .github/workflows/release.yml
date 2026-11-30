@@ -77,6 +77,10 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: [swangle_indirect, guest, "swiftshader_indirect -feature -Vulkan"]
     steps:
       - uses: actions/checkout@v4
 
@@ -116,13 +120,13 @@ jobs:
           ram-size: 4096M
           disk-size: 6000M
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -timezone Asia/Jerusalem
+          emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none -timezone Asia/Jerusalem
           script: bash e2e/run.sh mesiba.apk mesiba-1.0.0.apk ${{ needs.build.outputs.version }}
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e2e-screenshots
+          name: e2e-screenshots-${{ strategy.job-index }}
           path: e2e/out
           retention-days: 14
 
