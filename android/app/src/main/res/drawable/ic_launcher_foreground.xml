@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- חוט -->
+    <path
+        android:pathData="M54,24L54,36"
+        android:strokeColor="#F5C56B"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <!-- כדור -->
+    <path android:pathData="M54,58m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="34"
+                android:startY="78"
+                android:endX="74"
+                android:endY="38">
+                <item android:offset="0" android:color="#FFFF4D8D" />
+                <item android:offset="1" android:color="#FFFF9A3D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- קווי מראות -->
+    <group>
+        <clip-path android:pathData="M54,58m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+        <path
+            android:pathData="M30,50.500L78,50.500M30,65.500L78,65.500M54,36L54,80"
+            android:strokeColor="#8C1A0F1F"
+            android:strokeWidth="1.7" />
+        <path
+            android:pathData="M54,36C44,42 44,74 54,80M54,36C64,42 64,74 54,80M54,36C32,40 32,76 54,80M54,36C76,40 76,76 54,80"
+            android:strokeColor="#8C1A0F1F"
+            android:strokeWidth="1.7" />
+    </group>
+    <!-- ניצוץ -->
+    <path
+        android:fillColor="#FFF3E2"
+        android:pathData="M43,45L44.700,49.300L49,51L44.700,52.700L43,57L41.300,52.700L37,51L41.300,49.300Z" />
+</vector>
