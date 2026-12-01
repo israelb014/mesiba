@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # בדיקות קצה-לקצה על אמולטור: מתקין את ה-APK החתום ועובר על האפליקציה כמו משתמשת.
-# שימוש: e2e/run.sh <new.apk> <old-1.0.0.apk> <version>
+# שימוש: e2e/run.sh <new.apk> <old-1.0.0.apk> <version> [1.0.2.apk] [1.1.0.apk]
+# E2E_ONLY="7 9" מריץ רק את התרחישים האלה; E2E_ONLY=smoke מריץ רק בדיקת עשן (התקנה, פתיחה, מסך הבית).
+# הקבוצות שרצות במקביל ב-CI מוגדרות ב-e2e/groups.json.
 set -uo pipefail
 
 APK="$(realpath "$1")"
-OLD_APK="$(realpath "$2")"
-VERSION="$3"
+OLD_APK="$(realpath "${2:-$1}")"
+VERSION="${3:-}"
 PREV_APK="$(realpath "${4:-$2}")"   # 1.0.2, לבדיקת ה-migration
 V110_APK="$(realpath "${5:-$2}")"   # 1.1.0, לבדיקת השדרוג ל-1.2.0
 BAND_TOKEN="e2e-token-not-a-real-one"
@@ -471,6 +473,14 @@ s16_widget() {
   [ "$(adb shell dumpsys appwidget | tr -d '\r' | grep -c "InjectionWidget\|InjectionWaterWidget")" -ge 2 ] || { fail "widgets are not registered"; return 1; }
 }
 
+# ---------- בדיקת עשן (אחרי מיזוג ל-main) ----------
+s00_smoke() {
+  fresh
+  onboard 82 "ראשון"
+  shot smoke-home
+  [ -z "$VERSION" ] || adb shell dumpsys package $PKG | sed -n '/versionName/p' | gq "$VERSION" || { fail "installed version is not $VERSION"; return 1; }
+}
+
 # ---------- צמיד (מול שרת הדמה המקומי) ----------
 mock_mode() { echo "$1" > "$MOCK/state/mode"; }
 mock_log() { cat "$MOCK/state/requests.log"; }
@@ -576,8 +586,12 @@ LOGCAT_PID=$!
 trap 'kill $LOGCAT_PID 2> /dev/null; pkill -f "adb logcat" 2> /dev/null' EXIT
 
 ONLY="${E2E_ONLY:-}"
-want() { [ -z "$ONLY" ] || echo " $ONLY " | gq " $1 "; }
+want() {
+  if [ "$1" = smoke ]; then [ "$ONLY" = smoke ]; return; fi
+  [ -z "$ONLY" ] || echo " $ONLY " | gq " $1 "
+}
 
+want smoke && run "smoke: install, open, home screen" s00_smoke
 want 1 && run "1. onboarding and permissions" s01_onboarding
 want 2 && run "2. weight: add, edit, delete" s02_weight
 want 3 && run "3. injection sheet, side rotation, pen doses" s03_inject
@@ -597,6 +611,7 @@ want 17 && run "17. band: pairing, sync, body screen, 401, offline" s17_band
 mock_off
 want 8 && run "8. alarms survive reboot" s08_reboot
 
+[ ${#RESULTS[@]} -gt 0 ] || { echo "no scenario matched E2E_ONLY=\"$ONLY\""; exit 1; }
 log "SUMMARY"
 printf '%s\n' "${RESULTS[@]}" | tee "$OUT/summary.txt"
 ls "$OUT"/*.png 2> /dev/null | wc -l | xargs echo "screenshots:"

@@ -1,8 +1,11 @@
 name: Build, test, release
 
+# pull_request: ריצה מלאה - כל קבוצות התרחישים במקביל (e2e/groups.json), כל אחת על אמולטור משלה.
+# push ל-main (אחרי מיזוג): בנייה, חתימה, בדיקת עשן אחת ופרסום. התרחישים המלאים כבר עברו על ה-PR.
+# push לענף אחר: רק אם בהודעת ה-commit יש שורה "E2E: 7 16" - ואז רצות רק הקבוצות של התרחישים האלה.
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
 
@@ -19,7 +22,24 @@ env:
   MESIBA_KEYSTORE_PASSWORD: xtPfc57uvyiNCqKQbqVv
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose what to run
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: bash e2e/plan.sh >> "$GITHUB_OUTPUT"
+
   build:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.ver.outputs.version }}
@@ -74,9 +94,16 @@ jobs:
           retention-days: 14
 
   e2e:
-    needs: build
+    needs: [plan, build]
+    name: e2e (${{ matrix.group.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      AVD_OPTIONS: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none -timezone Asia/Jerusalem
     steps:
       - uses: actions/checkout@v4
 
@@ -84,14 +111,11 @@ jobs:
         with:
           name: apk
 
-      - name: Download the 1.0.0 release (for the upgrade test)
-        run: curl -fsSL --retry 4 -o mesiba-1.0.0.apk https://github.com/${{ github.repository }}/releases/download/v1.0.0/mesiba.apk
-
-      - name: Download the 1.0.2 release (for the migration test)
-        run: curl -fsSL --retry 4 -o mesiba-1.0.2.apk https://github.com/${{ github.repository }}/releases/download/v1.0.2/mesiba.apk
-
-      - name: Download the 1.1.0 release (for the upgrade test)
-        run: curl -fsSL --retry 4 -o mesiba-1.1.0.apk https://github.com/${{ github.repository }}/releases/download/v1.1.0/mesiba.apk
+      - name: Download earlier releases (for the upgrade and migration tests)
+        run: |
+          for v in 1.0.0 1.0.2 1.1.0; do
+            curl -fsSL --retry 4 -o mesiba-$v.apk https://github.com/${{ github.repository }}/releases/download/v$v/mesiba.apk
+          done
 
       - name: Start the local mock band server (no real server is involved)
         run: |
@@ -116,10 +140,19 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: End-to-end tests on the emulator
+      # תמונת האמולטור (AVD עם snapshot אחרי עלייה) נשמרת במטמון. המטמון שנוצר על main זמין לכל ה-PRs.
+      - name: Emulator image cache
+        id: avd
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-34-google_apis-x86_64-pixel_6-v1
+
+      - name: Create the emulator image (cache miss only)
+        if: steps.avd.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          E2E_ONLY: ${{ vars.E2E_ONLY }}
         with:
           api-level: 34
           target: google_apis
@@ -128,14 +161,32 @@ jobs:
           cores: 4
           ram-size: 4096M
           disk-size: 6000M
+          force-avd-creation: false
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none -timezone Asia/Jerusalem
+          emulator-options: ${{ env.AVD_OPTIONS }}
+          script: echo "emulator image created"
+
+      - name: End-to-end tests on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          E2E_ONLY: ${{ matrix.group.only }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6000M
+          force-avd-creation: false
+          disable-animations: true
+          emulator-options: -no-snapshot-save ${{ env.AVD_OPTIONS }}
           script: bash e2e/run.sh mesiba.apk mesiba-1.0.0.apk ${{ needs.build.outputs.version }} mesiba-1.0.2.apk mesiba-1.1.0.apk
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e2e-screenshots
+          name: e2e-screenshots-${{ matrix.group.name }}
           path: e2e/out
           retention-days: 14
 

@@ -1,0 +1,28 @@
+{
+  "groups": [
+    {
+      "name": "band",
+      "only": "1 17"
+    },
+    {
+      "name": "reboot",
+      "only": "3 15 8"
+    },
+    {
+      "name": "calendar",
+      "only": "7 9"
+    },
+    {
+      "name": "water",
+      "only": "11 14 4"
+    },
+    {
+      "name": "widget",
+      "only": "5 12 16"
+    },
+    {
+      "name": "upgrade",
+      "only": "2 10 13 18"
+    }
+  ]
+}
