@@ -526,7 +526,9 @@ s17_band() {
   log "17e. the server revokes the token (401)"
   mock_mode 401
   launch
-  flow 17f-revoked
+  : > "$MOCK/state/requests.log"
+  flow 17f-revoked || { echo "requests the mock server saw:"; mock_log; return 1; }
+  mock_log | gq "auth=" || { fail "no sync request reached the mock server"; return 1; }
 
   log "17f. offline"
   mock_mode v2

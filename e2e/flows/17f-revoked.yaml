@@ -21,6 +21,21 @@ appId: com.ibfix.mesiba
 - tapOn:
     id: "band-sync"
     retryTapIfNoChange: false
+# לחיצה שלא נקלטה באמולטור עמוס: אם המצב לא השתנה, לוחצים שוב
+- extendedWaitUntil:
+    visible:
+      id: "band-state"
+      text: "מנותק"
+    timeout: 12000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "band-sync"
+    commands:
+      - tapOn:
+          id: "band-sync"
+          retryTapIfNoChange: false
 - extendedWaitUntil:
     visible:
       id: "band-state"
