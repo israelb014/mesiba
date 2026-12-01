@@ -1,8 +1,11 @@
 name: Build, test, release
 
+# pull_request: ריצה מלאה - כל קבוצות התרחישים במקביל (e2e/groups.json), כל אחת על אמולטור משלה.
+# push ל-main (אחרי מיזוג): בנייה, חתימה, בדיקת עשן אחת ופרסום. התרחישים המלאים כבר עברו על ה-PR.
+# push לענף אחר: רק אם בהודעת ה-commit יש שורה "E2E: 7 16" - ואז רצות רק הקבוצות של התרחישים האלה.
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
 
@@ -19,7 +22,24 @@ env:
   MESIBA_KEYSTORE_PASSWORD: xtPfc57uvyiNCqKQbqVv
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose what to run
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: bash e2e/plan.sh >> "$GITHUB_OUTPUT"
+
   build:
+    # אותו תנאי כמו ב-e2e/plan.sh, כדי שהבנייה לא תחכה ל-plan
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, 'E2E:')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.ver.outputs.version }}
@@ -74,9 +94,15 @@ jobs:
           retention-days: 14
 
   e2e:
-    needs: build
+    needs: [plan, build]
+    if: needs.plan.outputs.run == 'true'
+    name: e2e (${{ matrix.group.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -84,14 +110,11 @@ jobs:
         with:
           name: apk
 
-      - name: Download the 1.0.0 release (for the upgrade test)
-        run: curl -fsSL --retry 4 -o mesiba-1.0.0.apk https://github.com/${{ github.repository }}/releases/download/v1.0.0/mesiba.apk
-
-      - name: Download the 1.0.2 release (for the migration test)
-        run: curl -fsSL --retry 4 -o mesiba-1.0.2.apk https://github.com/${{ github.repository }}/releases/download/v1.0.2/mesiba.apk
-
-      - name: Download the 1.1.0 release (for the upgrade test)
-        run: curl -fsSL --retry 4 -o mesiba-1.1.0.apk https://github.com/${{ github.repository }}/releases/download/v1.1.0/mesiba.apk
+      - name: Download earlier releases (for the upgrade and migration tests)
+        run: |
+          for v in 1.0.0 1.0.2 1.1.0; do
+            curl -fsSL --retry 4 -o mesiba-$v.apk https://github.com/${{ github.repository }}/releases/download/v$v/mesiba.apk
+          done
 
       - name: Start the local mock band server (no real server is involved)
         run: |
@@ -116,10 +139,17 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # תמונת המערכת של האמולטור נשמרת במטמון במקום לרדת בכל ריצה. המטמון שנוצר על main זמין לכל ה-PRs.
+      - name: Emulator system image cache
+        uses: actions/cache@v4
+        with:
+          path: /usr/local/lib/android/sdk/system-images/android-34/google_apis/x86_64
+          key: sysimg-34-google_apis-x86_64-v1
+
       - name: End-to-end tests on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          E2E_ONLY: ${{ vars.E2E_ONLY }}
+          E2E_ONLY: ${{ matrix.group.only }}
         with:
           api-level: 34
           target: google_apis
@@ -135,7 +165,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e2e-screenshots
+          name: e2e-screenshots-${{ matrix.group.name }}
           path: e2e/out
           retention-days: 14
 
@@ -157,9 +187,9 @@ jobs:
           TAG: v${{ needs.build.outputs.version }}
         run: |
           NOTES="גרסה ${{ needs.build.outputs.version }} (build ${{ github.run_number }})"
+          # גרסה שכבר פורסמה לא מוחלפת: מיזוג בלי העלאת גרסה לא נוגע ב-Release הקיים
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" mesiba.apk --clobber
-            gh release edit "$TAG" --notes "$NOTES" --latest
-          else
-            gh release create "$TAG" mesiba.apk --title "$TAG" --notes "$NOTES" --target "$GITHUB_SHA" --latest
+            echo "$TAG is already published, skipping. Bump \"version\" in package.json to release."
+            exit 0
           fi
+          gh release create "$TAG" mesiba.apk --title "$TAG" --notes "$NOTES" --target "$GITHUB_SHA" --latest
