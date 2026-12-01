@@ -1,6 +1,7 @@
 import { addDays, dayKey, diffDays, fmtDate, fmtDayMonth, fmtKg, fromDayKey } from './dates';
 import type { AppData } from './db';
 import { badgeById } from './badges';
+import { bandAverages, bandOf, fmtDuration, fmtInt } from './band';
 import { doneDays } from './streaks';
 import { MEALS, MEAL_LABEL, SIDE_LABEL, type DayKey, type Meal, type Weight } from './types';
 import { fmtLiters, waterByDay } from './water';
@@ -73,6 +74,11 @@ export function dailySummary(data: AppData, day: DayKey): Summary {
       value: feel.length ? [...new Set(feel.flatMap((f) => f.tags))].join(' · ') : 'לא דווח',
     },
   ];
+  // מהצמיד: רק כשיש נתונים
+  const b = bandOf(data.band, day);
+  if (b?.steps != null) lines.push({ label: 'צעדים', value: fmtInt(b.steps) });
+  if (b?.sleep) lines.push({ label: 'שינה', value: `${fmtDuration(b.sleep.minutes)}${b.sleep.score != null ? ` · ציון ${b.sleep.score}` : ''}` });
+  if (b?.hr?.resting != null) lines.push({ label: 'דופק מנוחה', value: String(b.hr.resting) });
   return { kind: 'daily', from: day, to: day, title: `סיכום יומי · ${fmtDate(day)}`, lines, weights: [] };
 }
 
@@ -117,6 +123,10 @@ function rangeSummary(data: AppData, kind: 'weekly' | 'monthly', from: DayKey, t
     { label: 'הרגשות שדווחו', value: feelingsText(data, from, to) },
     { label: 'תגים חדשים', value: badges.length ? badges.join(' · ') : 'אין' },
   ];
+  const band = bandAverages(data.band, from, to);
+  if (band.steps != null) lines.push({ label: 'ממוצע צעדים ביום', value: fmtInt(band.steps) });
+  if (band.sleepMin != null) lines.push({ label: 'ממוצע שינה בלילה', value: fmtDuration(band.sleepMin) });
+  if (band.restingHr != null) lines.push({ label: 'דופק מנוחה ממוצע', value: String(Math.round(band.restingHr)) });
   const d = fromDayKey(from);
   const title =
     kind === 'weekly' ? `סיכום שבועי · ${fmtDayMonth(from)}–${fmtDayMonth(to)}` : `סיכום חודשי · ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;

@@ -1,0 +1,43 @@
+# 18. אחרי התקנת הגרסה החדשה מעל 1.1.0: הנתונים נשמרו, ויש אריח חמישי ומצב ריק ב"הגוף שלי"
+appId: com.ibfix.mesiba
+---
+- runFlow: start.yaml
+- assertVisible: "81.5"
+- assertVisible: ".*צד ימין.*"
+- scrollUntilVisible:
+    element:
+      id: "tile-body"
+    direction: DOWN
+    visibilityPercentage: 100
+- assertVisible: "0.7 / 2.0 ליטר"
+- takeScreenshot: 18b-home-after-upgrade
+- tapOn:
+    id: "tile-badges"
+- extendedWaitUntil:
+    visible: "התגים שלי"
+    timeout: 15000
+- assertVisible: "3 מתוך.*"
+- tapOn:
+    id: "btn-back"
+- runFlow:
+    file: tile.yaml
+    env:
+      TILE: "tile-body"
+- extendedWaitUntil:
+    visible:
+      id: "body-empty"
+    timeout: 15000
+- takeScreenshot: 18c-body-empty-after-upgrade
+- tapOn:
+    id: "btn-back"
+- tapOn:
+    id: "btn-gear"
+- extendedWaitUntil:
+    visible: "הגדרות"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "גרסה נוכחית"
+    direction: DOWN
+- assertVisible: ".*${VERSION}.*"
+- tapOn:
+    id: "btn-back"

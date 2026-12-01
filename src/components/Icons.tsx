@@ -217,3 +217,28 @@ export const SmallDiscoIcon = (p: P) => (
     <path d="M4.5 13.5h15M6 9.5h12M6 17.5h12M12 6c-2.5 2-2.5 13 0 15M12 6c2.5 2 2.5 13 0 15" />
   </Base>
 );
+export const PulseIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M3 12.5h4l2-5 3.5 10 2.5-7 1.5 2H21" />
+  </Base>
+);
+export const StepsIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M8.5 3.5c1.7 0 2.8 1.8 2.8 4.3 0 2-.6 3.4-.6 5H6.2c0-1.6-.7-3-.7-5 0-2.5 1.3-4.3 3-4.3ZM6.2 15.5h4.5v1.5a2.2 2.2 0 0 1-4.5 0v-1.5ZM15.5 8c1.7 0 3 1.8 3 4.3 0 2-.7 3.4-.7 5h-4.5c0-1.6-.6-3-.6-5 0-2.5 1.1-4.3 2.8-4.3ZM13.3 20h4.5v.500a2.2 2.2 0 0 1-4.5 0V20Z" />
+  </Base>
+);
+export const MoonIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+  </Base>
+);
+export const BoltIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" />
+  </Base>
+);
+export const ExportIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M12 15V4M8 8l4-4 4 4M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14" />
+  </Base>
+);

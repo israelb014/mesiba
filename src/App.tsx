@@ -11,6 +11,7 @@ import type { SummaryKind } from './lib/summary';
 import { MEALS, type DayKey, type Injection, type Meal, type Weight } from './lib/types';
 import { checkUpdate, type UpdateInfo } from './lib/update';
 import { BadgeIcon, BadgesScreen } from './screens/BadgesScreen';
+import { BodyScreen } from './screens/BodyScreen';
 import { FeelScreen, PatternsScreen } from './screens/FeelScreen';
 import { FeelSheet } from './screens/FeelSheet';
 import { FoodFlow } from './screens/FoodFlow';
@@ -26,7 +27,7 @@ import { WeighSheet } from './screens/WeighSheet';
 import { WeightScreen } from './screens/WeightScreen';
 import { useStore } from './store';
 
-type Screen = 'home' | 'weight' | 'injections' | 'settings' | 'water' | 'food' | 'feel' | 'patterns' | 'badges' | 'summary';
+type Screen = 'home' | 'weight' | 'injections' | 'settings' | 'water' | 'food' | 'feel' | 'patterns' | 'badges' | 'summary' | 'body';
 type SheetState =
   | null
   | { type: 'inject'; edit?: Injection }
@@ -84,6 +85,7 @@ export function App() {
       const [name, arg] = r.split(':');
       setSheet(null);
       if (name === 'water') setStack(['home', 'water']);
+      else if (name === 'body') setStack(['home', 'body']);
       else if (name === 'food') {
         setStack(['home', 'food']);
         if (MEALS.includes(arg as Meal)) setSheet({ type: 'food', date: dayKey(new Date()), meal: arg as Meal });
@@ -200,6 +202,7 @@ export function App() {
         {screen === 'feel' && <FeelScreen onBack={pop} onAdd={() => setSheet({ type: 'feel' })} onPatterns={() => push('patterns')} />}
         {screen === 'patterns' && <PatternsScreen onBack={pop} />}
         {screen === 'badges' && <BadgesScreen onBack={pop} />}
+        {screen === 'body' && <BodyScreen onBack={pop} />}
         {screen === 'summary' && <SummaryScreen onBack={pop} initial={sumTab} toast={toast} />}
         {screen === 'weight' && (
           <WeightScreen onBack={pop} onEdit={(w) => setSheet({ type: 'weigh', edit: w })} onAdd={() => setSheet({ type: 'weigh' })} />

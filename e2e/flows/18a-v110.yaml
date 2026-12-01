@@ -1,0 +1,38 @@
+# 18. גרסה 1.1.0 מה-Release: יוצרים נתונים (שקילה, זריקה, מים)
+appId: com.ibfix.mesiba
+---
+- tapOn:
+    id: "home-fab"
+- extendedWaitUntil:
+    visible:
+      id: "sheet-save"
+    timeout: 15000
+- repeat:
+    times: 5
+    commands:
+      - tapOn:
+          id: "step-minus-01"
+- tapOn:
+    id: "sheet-save"
+- runFlow: badge.yaml
+- tapOn:
+    id: "home-inject"
+- extendedWaitUntil:
+    visible:
+      id: "sheet-save"
+    timeout: 15000
+- tapOn:
+    id: "sheet-save"
+- runFlow: badge.yaml
+- scrollUntilVisible:
+    element:
+      id: "home-cup"
+    direction: DOWN
+    visibilityPercentage: 100
+- tapOn:
+    id: "home-bottle"
+- runFlow: badge.yaml
+- extendedWaitUntil:
+    visible: "0.7 / 2.0 ליטר"
+    timeout: 15000
+- takeScreenshot: 18a-version-1.1.0-with-data

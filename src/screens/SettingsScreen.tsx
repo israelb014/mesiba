@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Dialog, Header, NumberValue, PickerValue, Row, SelectValue, Toggle } from '../components/ui';
 import { parseBackup } from '../lib/backup';
-import { fmtDate } from '../lib/dates';
+import { fmtDate, timeOf } from '../lib/dates';
 import { isIgnoringBattery, isNative, pinWidget, requestIgnoreBattery } from '../lib/native';
 import { hasNotificationPermission, requestNotificationPermission } from '../lib/notifications';
 import { DOSES, SITE_LABEL, WEEKDAYS, WEEKDAYS_SHORT, type Side, type Site } from '../lib/types';
 import { APP_VERSION } from '../lib/update';
 import { useStore } from '../store';
+import { HOW_TO_CONNECT } from './BodyScreen';
 
 export function SettingsScreen({
   onBack,
@@ -17,8 +18,10 @@ export function SettingsScreen({
   onCheckUpdate: () => Promise<'none' | 'found' | 'error'>;
   toast: (t: string) => void;
 }) {
-  const { data, actions } = useStore();
+  const { data, actions, band } = useStore();
   const s = data.settings;
+  const [syncing, setSyncing] = useState(false);
+  const [askDisconnect, setAskDisconnect] = useState(false);
   const set = actions.updateSettings;
   const fileRef = useRef<HTMLInputElement>(null);
   const [restoreText, setRestoreText] = useState<string | null>(null);
@@ -220,6 +223,46 @@ export function SettingsScreen({
           <p className="set-note">אין התראות בין 22:00 ל-07:00, וגם לא בשבת ובחג.</p>
         </section>
 
+        <section className="card set" id="set-band">
+          <h2>צמיד</h2>
+          <Row label="מצב">
+            <span id="band-state" className={band.state === 'connected' ? 'ok' : 'ver'}>
+              {band.state === 'connected' ? 'מחובר' : band.state === 'revoked' ? 'מנותק' : 'לא מחובר'}
+            </span>
+          </Row>
+          <Row label="סנכרון אחרון">
+            <span id="band-last" className="ver">
+              {band.lastSyncAt ? `${fmtDate(band.lastSyncAt)} ${timeOf(new Date(band.lastSyncAt))}` : '—'}
+            </span>
+          </Row>
+          {band.state === 'connected' ? (
+            <div className="set-btns">
+              <button
+                id="band-sync"
+                className="btn btn-grad"
+                disabled={syncing}
+                onClick={async () => {
+                  setSyncing(true);
+                  const r = await actions.syncBand();
+                  setSyncing(false);
+                  // כישלון רשת שקט: בלי הודעת שגיאה, ננסה שוב בפעם הבאה
+                  if (r === 'ok') toast('הצמיד סונכרן');
+                }}
+              >
+                {syncing ? 'מסנכרן…' : 'סנכרן עכשיו'}
+              </button>
+              <button id="band-disconnect" className="btn btn-ghost" onClick={() => setAskDisconnect(true)}>
+                נתק
+              </button>
+            </div>
+          ) : (
+            <p className="set-note" id="band-how">
+              {band.state === 'revoked' && 'החיבור בוטל בצד השרת. הנתונים שכבר סונכרנו נשארו. '}
+              {HOW_TO_CONNECT}
+            </p>
+          )}
+        </section>
+
         {isNative && (
           <section className="card set" id="set-widget">
             <h2>ווידג'ט</h2>
@@ -357,6 +400,19 @@ export function SettingsScreen({
           </div>
         </section>
       </main>
+      {askDisconnect && (
+        <Dialog
+          title="לנתק את הצמיד?"
+          text="הנתונים שכבר סונכרנו יישארו באפליקציה. כדי להתחבר שוב צריך לחבר מחדש מאפליקציית הצמיד."
+          confirm="ניתוק"
+          danger
+          onCancel={() => setAskDisconnect(false)}
+          onConfirm={async () => {
+            setAskDisconnect(false);
+            await actions.disconnectBand();
+          }}
+        />
+      )}
       {restoreText && (
         <Dialog
           title="לשחזר מהגיבוי?"

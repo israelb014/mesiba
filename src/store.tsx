@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { backupFileName, buildBackup, parseBackup } from './lib/backup';
 import { badgeStats, earnedIds } from './lib/badges';
+import { applySync, type BandStatus, type SyncResult } from './lib/band';
 import { addDays, dayKey } from './lib/dates';
 import * as db from './lib/db';
 import type { AppData } from './lib/db';
 import { calcFood } from './lib/foods';
 import { consumeDose, countdown, isNewRecord, lastInjectionDay, suggestedSide } from './lib/logic';
-import { drainPendingDrinks, onPendingWater, saveFile, syncNativeState } from './lib/native';
+import { bandDisconnect, bandStatus, bandSync, drainPendingDrinks, onBandChanged, onPendingWater, saveFile, syncNativeState } from './lib/native';
 import { reschedule, sendRxAlert } from './lib/notifications';
 import { planQuotes, samePlan } from './lib/quotes';
 import { blockedWindows, restDays } from './lib/shabbat';
@@ -65,6 +66,9 @@ interface Actions {
   removeFeeling(id: number): Promise<void>;
   countMeta(key: 'barcodeScans' | 'summaryShares'): Promise<void>;
   clearNewBadges(): void;
+  /** סנכרון מול שרת הצמיד. שקט בכישלון; מחזיר מה קרה. */
+  syncBand(): Promise<SyncResult>;
+  disconnectBand(): Promise<void>;
 }
 
 interface Store {
@@ -73,6 +77,8 @@ interface Store {
   rest: Set<DayKey>;
   /** תגים שהתקבלו עכשיו ועוד לא הוצגו */
   newBadges: string[];
+  /** מצב החיבור לצמיד (מהצד הנייטיב) */
+  band: BandStatus;
   actions: Actions;
 }
 
@@ -121,6 +127,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData | null>(null);
   const [rest, setRest] = useState<Set<DayKey>>(new Set());
   const [newBadges, setNewBadges] = useState<string[]>([]);
+  const [band, setBand] = useState<BandStatus>({ state: 'none', host: null, lastSyncAt: null });
+  const bandBusy = useRef<Promise<SyncResult> | null>(null);
+  const lastBandTry = useRef(Date.now());
   const ref = useRef<AppData | null>(null);
   const busy = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -169,10 +178,38 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [refreshNow],
   );
 
-  useEffect(() => {
-    void refresh();
-    onPendingWater(() => void refresh());
+  /** סנכרון הצמיד: הרשת בצד הנייטיב; כאן מנתחים, ממזגים ושומרים. לעולם לא זורק. */
+  const syncBand = useCallback((): Promise<SyncResult> => {
+    if (bandBusy.current) return bandBusy.current;
+    const run = (async (): Promise<SyncResult> => {
+      try {
+        const r = await bandSync();
+        setBand({ state: r.state, host: r.host, lastSyncAt: r.lastSyncAt });
+        const cur = ref.current;
+        if (cur && r.bodies.length) {
+          const next = applySync(cur, r);
+          if (next.changed.length) await db.putBandDays(next.changed);
+          if (next.bandMeta.lastPolarSync !== cur.bandMeta.lastPolarSync) await db.saveKv('bandMeta', next.bandMeta);
+          if (next.changed.length || next.bandMeta.lastPolarSync !== cur.bandMeta.lastPolarSync) await refresh();
+        }
+        return r.result;
+      } catch (e) {
+        console.warn('band sync', e);
+        return 'network';
+      } finally {
+        bandBusy.current = null;
+      }
+    })();
+    bandBusy.current = run;
+    return run;
   }, [refresh]);
+
+  useEffect(() => {
+    void refresh().then(() => syncBand());
+    onPendingWater(() => void refresh());
+    onBandChanged(() => void syncBand());
+    void bandStatus().then(setBand);
+  }, [refresh, syncBand]);
 
   const actions = useMemo<Actions>(() => {
     const cur = () => ref.current!;
@@ -256,6 +293,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       resync() {
         void refresh();
+        // בחזרה לאפליקציה: גם סנכרון צמיד, לכל היותר פעם בדקה
+        if (Date.now() - lastBandTry.current > 60000) {
+          lastBandTry.current = Date.now();
+          void syncBand();
+        }
       },
       async addDrink(ml, kind) {
         await db.putRow('drinks', { at: Date.now(), ml: Math.round(ml), kind } as Drink);
@@ -325,9 +367,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearNewBadges() {
         setNewBadges([]);
       },
+      syncBand,
+      async disconnectBand() {
+        await bandDisconnect();
+        setBand(await bandStatus());
+      },
     };
-  }, [refresh]);
+  }, [refresh, syncBand]);
 
   if (!data) return <div className="boot" />;
-  return <Ctx.Provider value={{ data, rest, newBadges, actions }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ data, rest, newBadges, band, actions }}>{children}</Ctx.Provider>;
 }

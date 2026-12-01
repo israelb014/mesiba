@@ -47,6 +47,98 @@ public class MesibaPlugin extends Plugin {
     @Override
     public void load() {
         instance = new WeakReference<>(this);
+        // חיבור קיים: מוודאים שהסנכרון ברקע עדיין מתוזמן
+        Context ctx = getContext().getApplicationContext();
+        if (BandStore.STATE_CONNECTED.equals(BandStore.state(ctx))) BandWorker.ensure(ctx);
+    }
+
+    /** חיבור חדש, נתונים שנאספו ברקע, או אסימון שבוטל. */
+    static void emitBandChanged() {
+        MesibaPlugin p = instance.get();
+        if (p == null) return;
+        try {
+            p.notifyListeners("bandChanged", new JSObject());
+        } catch (Exception ignored) {
+            /* ה-WebView כבר לא חי */
+        }
+    }
+
+    private JSObject bandInfo(Context ctx) {
+        JSObject ret = new JSObject();
+        String host = BandStore.host(ctx);
+        long last = BandStore.lastSyncAt(ctx);
+        ret.put("state", BandStore.state(ctx));
+        ret.put("host", host == null ? JSObject.NULL : host);
+        ret.put("lastSyncAt", last > 0 ? last : JSObject.NULL);
+        return ret;
+    }
+
+    @PluginMethod
+    public void bandStatus(PluginCall call) {
+        call.resolve(bandInfo(getContext().getApplicationContext()));
+    }
+
+    /** סנכרון מול השרת. ה-JS מקבל את גופי התשובה כמו שהם; האסימון לא יוצא מהצד הנייטיב. */
+    @PluginMethod
+    public void bandSync(PluginCall call) {
+        Context ctx = getContext().getApplicationContext();
+        new Thread(() -> {
+            try {
+                JSArray bodies = new JSArray();
+                String result;
+                synchronized (BandSync.LOCK) {
+                    BandSync.Result r = BandSync.run(ctx);
+                    result = r.result;
+                    for (String b : BandStore.drainPending(ctx)) bodies.put(b); // מהרקע, הישנים קודם
+                    for (String b : r.bodies) bodies.put(b);
+                }
+                JSObject ret = bandInfo(ctx);
+                ret.put("result", result);
+                ret.put("bodies", bodies);
+                call.resolve(ret);
+            } catch (Exception e) {
+                JSObject ret = bandInfo(ctx);
+                ret.put("result", BandSync.NETWORK);
+                ret.put("bodies", new JSArray());
+                call.resolve(ret);
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void bandDisconnect(PluginCall call) {
+        Context ctx = getContext().getApplicationContext();
+        new Thread(() -> {
+            synchronized (BandSync.LOCK) {
+                BandStore.disconnect(ctx);
+            }
+            BandWorker.cancel(ctx);
+            call.resolve();
+        }).start();
+    }
+
+    /** משתף טקסט פשוט דרך חלון השיתוף של אנדרואיד. */
+    @PluginMethod
+    public void shareText(PluginCall call) {
+        String text = call.getString("text");
+        if (text == null || text.isEmpty()) {
+            call.reject("חסר טקסט");
+            return;
+        }
+        try {
+            String title = call.getString("title", "");
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_TEXT, text);
+            if (!title.isEmpty()) {
+                send.putExtra(Intent.EXTRA_SUBJECT, title);
+                send.putExtra(Intent.EXTRA_TITLE, title);
+            }
+            getActivity().startActivity(Intent.createChooser(send, title.isEmpty() ? null : title));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("השיתוף נכשל", e);
+        }
     }
 
     /** נקרא מה-receiver כששתייה נרשמה מחוץ לאפליקציה. */

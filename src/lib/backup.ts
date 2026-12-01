@@ -1,9 +1,11 @@
 import { SCHEMA_VERSION, type AppData } from './db';
+import { parseDay } from './band';
 import { dayKey } from './dates';
 import {
   DEFAULT_SETTINGS,
   MEALS,
   defaultMeta,
+  type BandDay,
   type CustomFood,
   type Drink,
   type Feeling,
@@ -41,6 +43,9 @@ export function buildBackup(data: AppData, now: Date): string {
     feelings: data.feelings,
     customFoods: data.customFoods,
     foodMemory: data.foodMemory,
+    // נתוני הצמיד נכללים; האסימון וכתובת השרת לא נמצאים כאן בכלל (הם שמורים מוצפנים בצד הנייטיב)
+    band: data.band,
+    bandMeta: data.bandMeta,
   };
   return JSON.stringify(file, null, 2);
 }
@@ -54,6 +59,11 @@ const BACKUP_MIGRATIONS: Record<number, (f: Record<string, unknown>) => void> = 
     f.feelings = [];
     f.customFoods = [];
     f.foodMemory = {};
+  },
+  // 2 → 3 (גרסה 1.2.0): בקובץ ישן אין נתוני צמיד
+  2: (f) => {
+    f.band = [];
+    f.bandMeta = { lastPolarSync: null };
   },
 };
 
@@ -229,9 +239,32 @@ export function parseBackup(text: string): AppData {
     if (typeof v.fluid === 'boolean') m.fluid = v.fluid;
     foodMemory[key] = m;
   }
+  // נתוני הצמיד שמורים בגיבוי במבנה הפנימי; ממירים חזרה למבנה השרת ומנתחים באותו מנתח
+  const band: BandDay[] = [];
+  for (const d of (Array.isArray(raw.band) ? raw.band : bad()) as unknown[]) {
+    if (!isObj(d)) bad();
+    const x = d as Record<string, unknown>;
+    const day = parseDay({
+      ...x,
+      updated_at: x.updatedAt,
+      distance_m: x.distanceM,
+      active_kcal: x.activeKcal,
+      total_kcal: x.totalKcal,
+      workouts: Array.isArray(x.workouts)
+        ? x.workouts.map((w) => (isObj(w) ? { ...w, avg_hr: w.avgHr, distance_m: w.distanceM } : w))
+        : [],
+    });
+    if (!day) bad();
+    band.push(day as BandDay);
+  }
+  band.sort((a, b) => (a.date < b.date ? -1 : 1));
+  const bm = isObj(raw.bandMeta) ? raw.bandMeta : {};
+  const lastPolarSync = isStr(bm.lastPolarSync) && Number.isFinite(Date.parse(bm.lastPolarSync)) ? bm.lastPolarSync : null;
   return {
     settings: cleanSettings(raw.settings as Record<string, unknown>),
     meta: cleanMeta((raw.meta ?? {}) as Record<string, unknown>),
+    band,
+    bandMeta: { lastPolarSync },
     injections,
     weights,
     drinks,

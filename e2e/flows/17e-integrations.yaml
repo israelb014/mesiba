@@ -1,0 +1,76 @@
+# 17. שילוב: סיכום יומי עם שורות הצמיד, דפוסים מורחבים, וייצוא לניתוח
+appId: com.ibfix.mesiba
+---
+- tapOn:
+    id: "home-inject"
+- extendedWaitUntil:
+    visible:
+      id: "sheet-save"
+    timeout: 15000
+- tapOn:
+    id: "sheet-save"
+- runFlow: badge.yaml
+- tapOn:
+    id: "home-feel-invite"
+- extendedWaitUntil:
+    visible: "בחילה"
+    timeout: 15000
+- tapOn: "בחילה"
+- tapOn:
+    id: "sheet-save"
+- runFlow: badge.yaml
+- runFlow:
+    file: tile.yaml
+    env:
+      TILE: "tile-feel"
+- tapOn:
+    id: "feel-patterns"
+- extendedWaitUntil:
+    visible: "לפי ימים מאז הזריקה"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "צעדים, שינה והרגשה אחרי הזריקה"
+    direction: DOWN
+- takeScreenshot: 17k-patterns-after-injection
+- scrollUntilVisible:
+    element: "שינה ושינוי משקל, שבוע אחרי שבוע"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "29.11–05.12"
+    direction: DOWN
+- takeScreenshot: 17l-patterns-sleep-weight
+- tapOn:
+    id: "btn-back"
+- tapOn:
+    id: "btn-back"
+- runFlow:
+    file: tile.yaml
+    env:
+      TILE: "tile-summary"
+- extendedWaitUntil:
+    visible: "סיכום יומי.*"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "דופק מנוחה"
+    direction: DOWN
+- assertVisible: "9,321"
+- assertVisible: "7 שע' 15 ד' · ציון 82"
+- takeScreenshot: 17m-summary-daily-with-band
+- tapOn:
+    id: "sum-tab-weekly"
+- scrollUntilVisible:
+    element: "ממוצע צעדים ביום"
+    direction: DOWN
+- takeScreenshot: 17n-summary-weekly-with-band
+- scrollUntilVisible:
+    element:
+      id: "sum-export"
+    direction: DOWN
+    visibilityPercentage: 100
+- tapOn:
+    id: "sum-export"
+- extendedWaitUntil:
+    notVisible:
+      id: "sum-export"
+    timeout: 30000
+- takeScreenshot: 17o-export-share-sheet

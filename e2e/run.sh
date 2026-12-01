@@ -7,6 +7,10 @@ APK="$(realpath "$1")"
 OLD_APK="$(realpath "$2")"
 VERSION="$3"
 PREV_APK="$(realpath "${4:-$2}")"   # 1.0.2, לבדיקת ה-migration
+V110_APK="$(realpath "${5:-$2}")"   # 1.1.0, לבדיקת השדרוג ל-1.2.0
+MOCK="$ROOT/mock"
+BAND_TOKEN="e2e-token-not-a-real-one"
+BAND_BASE="https://10.0.2.2:8443"
 PKG=com.ibfix.mesiba
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 FLOWS="$ROOT/flows"
@@ -467,6 +471,85 @@ s16_widget() {
   [ "$(adb shell dumpsys appwidget | tr -d '\r' | grep -c "InjectionWidget\|InjectionWaterWidget")" -ge 2 ] || { fail "widgets are not registered"; return 1; }
 }
 
+# ---------- צמיד (מול שרת הדמה המקומי) ----------
+mock_mode() { echo "$1" > "$MOCK/state/mode"; }
+mock_log() { cat "$MOCK/state/requests.log"; }
+net_on() {
+  adb shell cmd connectivity airplane-mode disable > /dev/null
+  local t=0
+  until adb shell dumpsys connectivity 2> /dev/null | tr -d '\r' | gq "NetworkAgentInfo.*CONNECTED"; do
+    sleep 3; t=$((t + 3))
+    [ "$t" -lt 90 ] || { fail "the emulator network did not come up"; return 1; }
+  done
+  sleep 8
+  echo "network on (after ${t}s)"
+}
+net_off() { adb shell cmd connectivity airplane-mode enable > /dev/null; sleep 3; }
+pair_intent() { # pair_intent <token> <base>
+  adb shell am start -n $PKG/.PairActivity -a com.ibfix.mesiba.PAIR --es token "$1" --es base "$2" > /dev/null
+  sleep 2
+}
+
+s17_band() {
+  [ -f "$MOCK/state/cert.pem" ] || { fail "the mock server certificate is missing (run e2e/mock/make-cert.sh and server.py)"; return 1; }
+  bash "$MOCK/trust-ca.sh"
+  mock_mode v1; : > "$MOCK/state/requests.log"
+  fresh; set_clock "2026-12-06 10:00:00"
+  net_on
+  onboard 82 "ראשון"
+  flow 17a-body-empty
+
+  log "17b. pairing through the intent"
+  pair_intent "$BAND_TOKEN" "http://10.0.2.2:8443"       # לא https: נדחה
+  flow 17b-pair-invalid
+  pair_intent "$BAND_TOKEN" "$BAND_BASE"
+  flow 17c-pair                                           # אישור, סנכרון ראשון, "הגוף שלי"
+  mock_log
+  mock_log | head -1 | gq '/api/mesiba/v1/days {} auth=ok' || { fail "the first sync should fetch the whole history with a valid token"; return 1; }
+
+  log "17c. second sync uses since + the last three days"
+  mock_mode v2; : > "$MOCK/state/requests.log"
+  flow 17d-resync
+  mock_log
+  mock_log | gq '"since": "2026-12-06T08:00:00Z"' || { fail "the second sync did not send since"; return 1; }
+  mock_log | gq '"from": "2026-12-03", "to": "2026-12-06"' || { fail "the second sync did not refetch the last three days"; return 1; }
+
+  log "17d. summaries, patterns, export"
+  flow 17e-integrations
+  sleep 2
+  app_in_front && { fail "the export share sheet did not open"; return 1; }
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+
+  log "17e. the server revokes the token (401)"
+  mock_mode 401
+  launch
+  flow 17f-revoked
+
+  log "17f. offline"
+  mock_mode v2
+  pair_intent "$BAND_TOKEN" "$BAND_BASE"
+  flow 17g-repair
+  net_off
+  flow 17h-offline
+}
+
+s18_upgrade_110() {
+  net_off
+  adb uninstall $PKG > /dev/null 2>&1 || true
+  adb install "$V110_APK" > /dev/null
+  adb shell dumpsys package $PKG | sed -n '/versionName/p'
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+  adb shell dumpsys deviceidle whitelist +$PKG > /dev/null
+  set_clock "2026-12-06 10:00:00"
+  onboard 82 "ראשון"
+  flow 18a-v110
+  go_home
+  adb install -r "$APK" > /dev/null || { fail "could not install the new version over 1.1.0"; return 1; }
+  adb shell dumpsys package $PKG | sed -n '/versionName/p' | gq "$VERSION" || { fail "installed version is not $VERSION"; return 1; }
+  launch
+  flow 18b-upgraded "VERSION=$VERSION"
+}
+
 # ---------- הרצה ----------
 RESULTS=()
 FAILED=0
@@ -517,6 +600,9 @@ want 13 && run "13. feeling, badge, patterns" s13_feel_badge
 want 14 && run "14. daily, weekly and monthly summaries" s14_summaries
 want 15 && run "15. migration from 1.0.2 with data" s15_migration
 want 16 && run "16. home screen widget" s16_widget
+want 17 && run "17. band: pairing, sync, body screen, 401, offline" s17_band
+net_off
+want 18 && run "18. upgrade from 1.1.0 with data" s18_upgrade_110
 want 8 && run "8. alarms survive reboot" s08_reboot
 
 log "SUMMARY"

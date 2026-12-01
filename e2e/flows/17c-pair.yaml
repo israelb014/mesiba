@@ -1,0 +1,47 @@
+# 17. חיבור דרך Intent: מסך אישור, ואחרי אישור סנכרון ראשון והצגה ב"הגוף שלי"
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible: "לחבר את הצמיד\\?"
+    timeout: 20000
+- assertVisible: "10.0.2.2"
+- assertNotVisible: ".*e2e-token.*"
+- takeScreenshot: 17e-pair-confirm
+- tapOn:
+    id: "com.ibfix.mesiba:id/pair_confirm"
+- extendedWaitUntil:
+    visible: "8,432"
+    timeout: 60000
+- assertVisible: "הגוף שלי"
+- assertVisible: "עודכן לאחרונה: 06.12.26 07:00"
+- assertVisible: "7 שע' 15 ד'"
+- assertVisible: "ציון 82"
+- assertVisible: "58"
+- assertVisible: "טובה"
+- assertVisible: "2,010"
+- takeScreenshot: 17f-body-today
+- scrollUntilVisible:
+    element: "ריצה"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: "body-30"
+    direction: DOWN
+    visibilityPercentage: 100
+- assertVisible: "גרף צעדים: 7 ימים"
+- takeScreenshot: 17g-body-charts-7
+- tapOn:
+    id: "body-30"
+- extendedWaitUntil:
+    visible: "גרף צעדים: 30 ימים"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "גרף דופק מנוחה: 30 ימים"
+    direction: DOWN
+- takeScreenshot: 17h-body-charts-30
+- tapOn:
+    id: "btn-back"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 15000

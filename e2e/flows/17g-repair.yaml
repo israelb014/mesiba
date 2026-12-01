@@ -1,0 +1,17 @@
+# 17. חיבור מחדש אחרי ניתוק
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible: "לחבר את הצמיד\\?"
+    timeout: 20000
+- tapOn:
+    id: "com.ibfix.mesiba:id/pair_confirm"
+- extendedWaitUntil:
+    visible: "9,321"
+    timeout: 60000
+- tapOn:
+    id: "btn-back"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 15000

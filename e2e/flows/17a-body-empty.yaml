@@ -1,0 +1,37 @@
+# 17. לפני החיבור: אריח חמישי בבית, מצב ריק ב"הגוף שלי", וקבוצת "צמיד" בהגדרות
+appId: com.ibfix.mesiba
+---
+- scrollUntilVisible:
+    element:
+      id: "tile-body"
+    direction: DOWN
+    visibilityPercentage: 100
+- assertVisible:
+    id: "tile-food"
+- assertVisible:
+    id: "tile-summary"
+- takeScreenshot: 17a-home-five-tiles
+- tapOn:
+    id: "tile-body"
+- extendedWaitUntil:
+    visible:
+      id: "body-empty"
+    timeout: 15000
+- assertVisible: "הצמיד עוד לא מחובר"
+- assertVisible: "מתחברים מתוך אפליקציית צמיד הזהב.*"
+- takeScreenshot: 17b-body-not-connected
+- tapOn:
+    id: "btn-back"
+- tapOn:
+    id: "btn-gear"
+- extendedWaitUntil:
+    visible: "הגדרות"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "band-how"
+    direction: DOWN
+- assertVisible: "לא מחובר"
+- takeScreenshot: 17c-settings-band-not-connected
+- tapOn:
+    id: "btn-back"
