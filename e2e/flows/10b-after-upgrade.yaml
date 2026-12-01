@@ -1,11 +1,7 @@
 # 10. אחרי התקנת הגרסה החדשה מעל 1.0.0: הנתונים נשמרו
 appId: com.ibfix.mesiba
 ---
-- extendedWaitUntil:
-    visible:
-      id: "home-inject"
-    timeout: 120000
-- runFlow: badge.yaml
+- runFlow: start.yaml
 - assertVisible: "72.0"
 - assertVisible: ".*צד ימין.*"
 - takeScreenshot: 10b-home-after-upgrade

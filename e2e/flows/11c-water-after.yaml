@@ -1,11 +1,7 @@
 # 11. אחרי הכפתור בהתראה: הכוס נרשמה, ומוסיפים שתייה כדי לעמוד בקצב
 appId: com.ibfix.mesiba
 ---
-- extendedWaitUntil:
-    visible:
-      id: "home-inject"
-    timeout: 60000
-- runFlow: badge.yaml
+- runFlow: start.yaml
 - scrollUntilVisible:
     element:
       id: "home-cup"

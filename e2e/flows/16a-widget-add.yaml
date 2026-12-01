@@ -1,10 +1,7 @@
 # 16. הוספת ווידג'ט מההגדרות (env: BTN)
 appId: com.ibfix.mesiba
 ---
-- extendedWaitUntil:
-    visible:
-      id: "home-inject"
-    timeout: 60000
+- runFlow: start.yaml
 - tapOn:
     id: "btn-gear"
 - extendedWaitUntil:

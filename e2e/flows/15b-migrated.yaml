@@ -3,12 +3,8 @@ appId: com.ibfix.mesiba
 ---
 - extendedWaitUntil:
     visible:
-      id: "home-inject"
-    timeout: 120000
-- extendedWaitUntil:
-    visible:
       id: "new-badges"
-    timeout: 20000
+    timeout: 120000
 - assertVisible: "הדקירה הראשונה"
 - assertVisible: "עליתי, ראיתי, שרדתי"
 - takeScreenshot: 15b-badges-after-migration

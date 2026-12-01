@@ -34,6 +34,7 @@ export function WaterScreen({ onBack, onOtherDrink }: { onBack: () => void; onOt
   const freeMl = parseInt(free, 10);
   const addFree = async () => {
     if (!(freeMl > 0 && freeMl <= 3000)) return;
+    (document.activeElement as HTMLElement | null)?.blur(); // סוגר את המקלדת
     await actions.addDrink(freeMl, 'free');
     setFree('');
   };

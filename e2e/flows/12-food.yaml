@@ -24,7 +24,6 @@ appId: com.ibfix.mesiba
 - extendedWaitUntil:
     visible: "מהמאגר"
     timeout: 30000
-- hideKeyboard
 - takeScreenshot: 12c-food-search-results
 - tapOn:
     text: ".*5.*"

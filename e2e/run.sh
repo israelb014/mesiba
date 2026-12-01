@@ -157,6 +157,15 @@ wait_notif() { # wait_notif <id> [seconds]
 
 assert_notif_text() { dump_notifs | gq "$1" || { fail "no notification with text: $1"; return 1; }; echo "notification text ok: $1"; }
 
+wait_notif_text() { # wait_notif_text <text> [seconds]
+  local limit="${2:-150}" t=0
+  until dump_notifs | gq "$1"; do
+    sleep 5; t=$((t + 5))
+    [ "$t" -lt "$limit" ] || { fail "no notification with text within ${limit}s: $1"; return 1; }
+  done
+  echo "notification text shown (after ${t}s): $1"
+}
+
 assert_ids() { # assert_ids "<expected ids>" <label>
   local got; got="$(notif_ids)"
   [ "$got" = "$1" ] || { fail "$2: expected notifications [$1] but got [$got]"; return 1; }
@@ -319,7 +328,7 @@ s09_backup_restore() {
   adb shell ls -la /sdcard/Download/ | tr -d '\r'
   adb shell ls /sdcard/Download/ | gq "mesiba-backup-2026-12-06.json" || { fail "backup file not found in Downloads"; return 1; }
   adb shell cat /sdcard/Download/mesiba-backup-2026-12-06.json > "$OUT/mesiba-backup-2026-12-06.json"
-  gq '"schema": 1' "$OUT/mesiba-backup-2026-12-06.json" || { fail "backup has no schema number"; return 1; }
+  gq '"schema": 2' "$OUT/mesiba-backup-2026-12-06.json" || { fail "backup has no schema number"; return 1; }
   gq '"kg": 81.5' "$OUT/mesiba-backup-2026-12-06.json" || { fail "backup is missing the weight"; return 1; }
   # מוחקים את כל הנתונים
   fresh
@@ -406,12 +415,10 @@ s14_summaries() {
   assert_notif_text "הסיכום היומי מוכן"
   shade_shot 14e-daily-summary-notification
   set_clock "2026-12-13 08:59:30"      # יום ראשון הבא
-  sleep 45
-  assert_notif_text "הסיכום השבועי מוכן"
+  wait_notif_text "הסיכום השבועי מוכן"
   shade_shot 14f-weekly-summary-notification
   set_clock "2027-01-01 08:59:30"      # ה-1 לחודש
-  sleep 45
-  assert_notif_text "הסיכום החודשי מוכן"
+  wait_notif_text "הסיכום החודשי מוכן"
   shade_shot 14g-monthly-summary-notification
 }
 

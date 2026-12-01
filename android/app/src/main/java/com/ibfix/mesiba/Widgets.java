@@ -106,14 +106,24 @@ final class Widgets {
         return v;
     }
 
+    /** בינוני: פריסה קומפקטית לתא נמוך, ופריסה גדולה יותר כשיש גובה (אנדרואיד 12 ומעלה בוחר לפי הגודל בפועל). */
     private static RemoteViews medium(Context ctx, JSONObject st) {
-        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_medium);
+        RemoteViews compact = medium(ctx, st, R.layout.widget_medium, 96);
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return compact;
+        java.util.Map<android.util.SizeF, RemoteViews> bySize = new java.util.HashMap<>();
+        bySize.put(new android.util.SizeF(200f, 90f), compact);
+        bySize.put(new android.util.SizeF(200f, 168f), medium(ctx, st, R.layout.widget_medium_tall, 132));
+        return new RemoteViews(bySize);
+    }
+
+    private static RemoteViews medium(Context ctx, JSONObject st, int layout, int ringDp) {
+        RemoteViews v = new RemoteViews(ctx.getPackageName(), layout);
         v.setOnClickPendingIntent(R.id.widget_root, openApp(ctx));
         Inj i = inj(st);
         v.setViewVisibility(R.id.widget_empty, i.ok ? View.GONE : View.VISIBLE);
         v.setViewVisibility(R.id.widget_content, i.ok ? View.VISIBLE : View.GONE);
         if (!i.ok) return v;
-        v.setImageViewBitmap(R.id.widget_ring, ring(ctx, 96, i, false));
+        v.setImageViewBitmap(R.id.widget_ring, ring(ctx, ringDp, i, false));
         v.setContentDescription(R.id.widget_ring, i.desc);
         String side = i.side.isEmpty() ? "" : "צד " + i.side;
         String line = side.isEmpty() ? i.dose : i.dose.isEmpty() ? side : side + " · " + i.dose;

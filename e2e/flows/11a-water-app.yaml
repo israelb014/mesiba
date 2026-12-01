@@ -43,7 +43,6 @@ appId: com.ibfix.mesiba
 - extendedWaitUntil:
     visible: "שתית 1.2 מתוך 2.0 ליטר"
     timeout: 15000
-- hideKeyboard
 - takeScreenshot: 11d-water-screen
 - scrollUntilVisible:
     element: "מחיקת מים 300"
