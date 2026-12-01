@@ -21,6 +21,7 @@ appId: com.ibfix.mesiba
 - takeScreenshot: 03a-inject-sheet
 - tapOn:
     id: "sheet-save"
+- runFlow: badge.yaml
 - extendedWaitUntil:
     visible: ".*צד ימין.*"
     timeout: 15000

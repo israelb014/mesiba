@@ -1,0 +1,61 @@
+# 11. מים מהאפליקציה: כפתורים מהירים בבית, מסך המים, כמות חופשית ומחיקה
+appId: com.ibfix.mesiba
+---
+- assertVisible:
+    id: "home-quote"
+- scrollUntilVisible:
+    element:
+      id: "home-cup"
+    direction: DOWN
+    visibilityPercentage: 100
+- assertVisible: "0.0 / 2.0 ליטר"
+- takeScreenshot: 11a-home-new
+- tapOn:
+    id: "home-bottle"
+- extendedWaitUntil:
+    visible:
+      id: "new-badges"
+    timeout: 15000
+- assertVisible: "לחיים!"
+- takeScreenshot: 11b-first-badge
+- tapOn:
+    id: "dlg-confirm"
+- extendedWaitUntil:
+    visible: "0.7 / 2.0 ליטר"
+    timeout: 15000
+- tapOn:
+    id: "home-cup"
+- extendedWaitUntil:
+    visible: "0.9 / 2.0 ליטר"
+    timeout: 15000
+- takeScreenshot: 11c-home-water
+- tapOn: "0.9 / 2.0 ליטר"
+- extendedWaitUntil:
+    visible:
+      id: "water-bottle"
+    timeout: 15000
+- assertVisible: "שתית 0.9 מתוך 2.0 ליטר"
+- tapOn:
+    id: "water-free"
+- inputText: "300"
+- tapOn:
+    id: "water-free-add"
+- extendedWaitUntil:
+    visible: "שתית 1.2 מתוך 2.0 ליטר"
+    timeout: 15000
+- hideKeyboard
+- takeScreenshot: 11d-water-screen
+- scrollUntilVisible:
+    element: "מחיקת מים 300"
+    direction: DOWN
+- takeScreenshot: 11e-water-list
+- tapOn: "מחיקת מים 300"
+- scrollUntilVisible:
+    element: "שתית 0.9 מתוך 2.0 ליטר"
+    direction: UP
+- tapOn:
+    id: "btn-back"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 15000

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayKey, timeOf } from '../src/lib/dates';
-import { adjustInjectionReminder, planNotifications, repeatTimes } from '../src/lib/schedule';
+import { MAX_SCHEDULED, PRIORITY, adjustInjectionReminder, applyBudget, clampQuiet, planNotifications, repeatTimes, type Planned } from '../src/lib/schedule';
 import { blockedWindows, windowAt } from '../src/lib/shabbat';
 import { DEFAULT_SETTINGS, type Settings } from '../src/lib/types';
 
@@ -183,9 +183,111 @@ describe('תכנון התראות', () => {
     expect(plan({ backupOn: false }, '2026-11-30T12:00').some((x) => x.kind === 'backup')).toBe(false);
   });
 
+  it('תזכורות ארוחה: 08:30, 13:30, 19:30 — ורק לארוחה שעוד לא נרשמה', () => {
+    const p = plan({}, '2026-11-30T07:00').filter((x) => x.kind === 'meal');
+    expect(p.slice(0, 3).map((x) => stamp(x.at))).toEqual(['2026-11-30 08:30', '2026-11-30 13:30', '2026-11-30 19:30']);
+    expect(p[0].title).toBe('ארוחת בוקר');
+    expect(p[1].route).toBe('food:lunch');
+    const logged = plan({}, '2026-11-30T07:00', { mealsToday: ['breakfast', 'dinner'] }).filter((x) => x.kind === 'meal');
+    expect(stamp(logged[0].at)).toBe('2026-11-30 13:30');
+    expect(stamp(logged[1].at)).toBe('2026-12-01 08:30'); // מחר שוב הכול פתוח
+    expect(plan({ mealRemOn: false }, '2026-11-30T07:00').some((x) => x.kind === 'meal')).toBe(false);
+    // שעה שהשתנתה בהגדרות
+    expect(stamp(plan({ mealLunch: '12:15' }, '2026-11-30T07:00').filter((x) => x.kind === 'meal')[1].at)).toBe('2026-11-30 12:15');
+  });
+
+  it('סיכומים: יומי ב-21:00, שבועי ביום ראשון ב-09:00, חודשי ב-1 לחודש ב-09:00', () => {
+    const p = plan({}, '2026-11-30T12:00'); // יום שני
+    expect(stamp(p.find((x) => x.kind === 'sumDaily')!.at)).toBe('2026-11-30 21:00');
+    expect(stamp(p.find((x) => x.kind === 'sumWeekly')!.at)).toBe('2026-12-06 09:00');
+    expect(stamp(p.find((x) => x.kind === 'sumMonthly')!.at)).toBe('2026-12-01 09:00');
+    expect(p.find((x) => x.kind === 'sumWeekly')!.route).toBe('summary:weekly');
+    const off = plan({ sumDailyOn: false, sumWeeklyOn: false, sumMonthlyOn: false }, '2026-11-30T12:00');
+    expect(off.some((x) => x.kind.startsWith('sum'))).toBe(false);
+  });
+
+  it('כללי שבת וחג חלים גם על ארוחות וסיכומים', () => {
+    // שבת 05.12.2026: נרות בשישי ~16:15, צאת שבת ~17:17
+    const p = plan({}, '2026-12-03T12:00');
+    const stamps = (kind: string) => p.filter((x) => x.kind === kind).map((x) => stamp(x.at));
+    expect(stamps('meal')).toContain('2026-12-04 13:30');
+    expect(stamps('meal')).not.toContain('2026-12-04 19:30'); // ליל שבת
+    expect(stamps('meal')).not.toContain('2026-12-05 08:30');
+    expect(stamps('meal')).not.toContain('2026-12-05 13:30');
+    expect(stamps('meal')).toContain('2026-12-05 19:30'); // אחרי צאת השבת
+    expect(stamps('sumDaily')).not.toContain('2026-12-04 21:00');
+    expect(stamps('sumDaily')).toContain('2026-12-05 21:00');
+    for (const x of p) expect(windowAt(win('2026-12-01T00:00', '2026-12-20T00:00'), x.at)).toBeNull();
+  });
+
+  it('סיכום חודשי שנופל על שבת זז ליום ראשון', () => {
+    // 01.08.2026 הוא שבת
+    const p = plan({}, '2026-07-20T12:00');
+    expect(stamp(p.find((x) => x.kind === 'sumMonthly')!.at)).toBe('2026-08-02 09:00');
+  });
+
+  it('שעות שקט: שום התראה בין 22:00 ל-07:00', () => {
+    const p = plan({ injTime: '05:30', weighTime: '23:15', mealDinner: '22:30', sumDailyTime: '23:00', repeatHours: 1 }, '2026-11-29T12:00');
+    for (const x of p) {
+      const m = x.at.getHours() * 60 + x.at.getMinutes();
+      expect(m, `${x.kind} ${stamp(x.at)}`).toBeGreaterThanOrEqual(7 * 60);
+      expect(m, `${x.kind} ${stamp(x.at)}`).toBeLessThanOrEqual(22 * 60);
+    }
+    expect(stamp(p.find((x) => x.kind === 'inject')!.at)).toBe('2026-11-30 07:00');
+    expect(stamp(p.find((x) => x.kind === 'weigh')!.at)).toBe('2026-11-29 22:00');
+    expect(p.some((x) => x.kind === 'meal' && x.at.getHours() === 22)).toBe(false);
+    expect(stamp(clampQuiet(D('2026-12-01T02:00')))).toBe('2026-12-01 07:00');
+    expect(stamp(clampQuiet(D('2026-12-01T12:00')))).toBe('2026-12-01 12:00');
+  });
+
+  it('המשפט של היום משולב בתזכורת השקילה', () => {
+    const quotes = { '2026-12-01': { id: 'general:3', text: 'כדור הדיסקו כבר מסתובב' } };
+    const w = plan({}, '2026-11-30T12:00', { quotes }).filter((x) => x.kind === 'weigh');
+    expect(w[0].title).toBe('בוקר טוב · הגיע הזמן להישקל');
+    expect(w[0].body).toBe('כדור הדיסקו כבר מסתובב');
+    expect(w[1].body).toBe('הגיע הזמן להישקל'); // יום בלי משפט
+  });
+
+  it('אופק קצר: הרבה פחות ממגבלת אנדרואיד, גם בהגדרות הכי צפופות', () => {
+    const p = plan({ repeatHours: 1 }, '2026-11-30T12:00');
+    expect(p.length).toBeLessThanOrEqual(MAX_SCHEDULED);
+    expect(p.filter((x) => x.kind === 'inject')).toHaveLength(8);
+    const last = (kind: string) => Math.max(...p.filter((x) => x.kind === kind).map((x) => x.at.getTime()));
+    const days = (ms: number) => (ms - D('2026-11-30T12:00').getTime()) / 86400000;
+    expect(days(last('weigh'))).toBeLessThan(22);
+    expect(days(last('meal'))).toBeLessThan(7);
+    expect(days(last('repeat'))).toBeLessThan(8);
+  });
+
+  it('תקציב: זריקה לעולם לא נדחקת החוצה; קודם נחתכים סיכומים, אחר כך ארוחות, אחר כך שקילה', () => {
+    const mk = (kind: Planned['kind'], n: number, id0: number): Planned[] =>
+      Array.from({ length: n }, (_, i) => ({ id: id0 + i, kind, at: new Date(D('2026-12-01T09:00').getTime() + i * 3600000), title: '', body: '' }));
+    const all = [...mk('sumDaily', 30, 7000), ...mk('meal', 30, 6000), ...mk('weigh', 30, 3000), ...mk('repeat', 20, 1000), ...mk('inject', 8, 100), ...mk('backup', 5, 5000)];
+    const count = (list: Planned[], kind: string) => list.filter((x) => x.kind === kind).length;
+    const cut = applyBudget(all, 70);
+    expect(cut).toHaveLength(70);
+    expect(count(cut, 'inject')).toBe(8);
+    expect(count(cut, 'repeat')).toBe(20);
+    expect(count(cut, 'weigh')).toBe(30);
+    expect(count(cut, 'meal')).toBe(12);
+    expect(count(cut, 'sumDaily')).toBe(0);
+    expect(count(cut, 'backup')).toBe(0);
+    // גם בתקציב זעיר הזריקה נשארת כולה
+    expect(count(applyBudget(all, 10), 'inject') + count(applyBudget(all, 10), 'repeat')).toBe(10);
+    expect(count(applyBudget(all, 28), 'inject')).toBe(8);
+    // בתוך אותה עדיפות נשארות הקרובות, והתוצאה ממוינת לפי זמן
+    const meals = cut.filter((x) => x.kind === 'meal').map((x) => x.id);
+    expect(meals).toEqual(Array.from({ length: 12 }, (_, i) => 6000 + i));
+    expect([...cut].sort((a, b) => a.at.getTime() - b.at.getTime())).toEqual(cut);
+    expect(PRIORITY.inject).toBeLessThan(PRIORITY.weigh);
+    expect(PRIORITY.weigh).toBeLessThan(PRIORITY.meal);
+    expect(PRIORITY.meal).toBeLessThan(PRIORITY.sumDaily);
+    expect(applyBudget(all, 500)).toHaveLength(all.length);
+  });
+
   it('מזהים ייחודיים', () => {
     const p = plan({ repeatHours: 1 }, '2026-11-30T12:00');
     expect(new Set(p.map((x) => x.id)).size).toBe(p.length);
-    expect(p.length).toBeLessThan(450);
+    expect(p.length).toBeLessThanOrEqual(MAX_SCHEDULED);
   });
 });

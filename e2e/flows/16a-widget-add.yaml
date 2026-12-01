@@ -1,0 +1,25 @@
+# 16. הוספת ווידג'ט מההגדרות (env: BTN)
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 60000
+- tapOn:
+    id: "btn-gear"
+- extendedWaitUntil:
+    visible: "הגדרות"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: ${BTN}
+    direction: DOWN
+    visibilityPercentage: 100
+- takeScreenshot: 16a-settings-widget
+- tapOn:
+    id: ${BTN}
+- extendedWaitUntil:
+    visible: "Add to home screen|Add automatically|Add"
+    timeout: 30000
+- takeScreenshot: 16b-pin-dialog-${BTN}
+- tapOn: "Add to home screen|Add automatically|Add"

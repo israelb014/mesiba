@@ -6,6 +6,7 @@ set -uo pipefail
 APK="$(realpath "$1")"
 OLD_APK="$(realpath "$2")"
 VERSION="$3"
+PREV_APK="$(realpath "${4:-$2}")"   # 1.0.2, לבדיקת ה-migration
 PKG=com.ibfix.mesiba
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 FLOWS="$ROOT/flows"
@@ -30,8 +31,15 @@ flow() { # flow <file> [KEY=VALUE...]
   local name="$1"; shift
   local args=()
   for kv in "$@"; do args+=(-e "$kv"); done
-  timeout 900 maestro test "${args[@]}" --debug-output "$OUT/debug/$name" "$FLOWS/$name.yaml"
-  local rc=$?
+  timeout 900 maestro test "${args[@]}" --debug-output "$OUT/debug/$name" "$FLOWS/$name.yaml" 2>&1 | tee "$OUT/debug/last-flow.txt"
+  local rc=${PIPESTATUS[0]}
+  # Maestro שנפל לפני שהריץ פקודה כלשהי (תקלת תשתית) מקבל ניסיון נוסף
+  if [ $rc -ne 0 ] && ! grep -q "FAILED" "$OUT/debug/last-flow.txt"; then
+    echo "maestro did not run the flow (rc=$rc), retrying once"
+    sleep 5
+    timeout 900 maestro test "${args[@]}" --debug-output "$OUT/debug/$name" "$FLOWS/$name.yaml"
+    rc=$?
+  fi
   collect_shots "$name"
   return $rc
 }
@@ -119,24 +127,32 @@ onboard() { # onboard <weight> <weekday>
 # ---------- עזרי התראות ----------
 dump_notifs() { adb shell dumpsys notification --noredact 2> /dev/null | tr -d '\r'; }
 
-notif_ids() { # מזהי ההתראות המוצגות כרגע של האפליקציה
+all_notif_ids() { # כל מזהי ההתראות המוצגות כרגע של האפליקציה
   dump_notifs | grep -o "NotificationRecord([^:]*: pkg=$PKG [^ ]* id=[0-9]*" | sed 's/.*id=//' | grep -v '^2147483647$' | sort -n | uniq | tr '\n' ' ' | sed 's/ $//' || true
 }
 
-has_notif() { notif_ids | tr ' ' '\n' | gq -x "$1"; }
+# רק זריקה, שקילה וגיבוי (מזהים עד 5999). ארוחות 6000+, סיכומים 7000+, מים 8000.
+notif_ids() { all_notif_ids | tr ' ' '\n' | awk '$1 != "" && $1 < 6000' | tr '\n' ' ' | sed 's/ $//' || true; }
+
+has_notif() { all_notif_ids | tr ' ' '\n' | gq -x "$1"; }
+no_notif() { # no_notif <id> <label>
+  has_notif "$1" && { fail "$2: notification $1 should not be shown. active: [$(all_notif_ids)]"; return 1; }
+  echo "$2: notification $1 is not shown, as expected. active: [$(all_notif_ids)]"
+}
+app_in_front() { adb shell dumpsys activity activities 2> /dev/null | tr -d '\r' | grep -E "ResumedActivity|topResumedActivity" | gq "$PKG"; }
 
 wait_notif() { # wait_notif <id> [seconds]
   local id="$1" limit="${2:-150}" t=0
   until has_notif "$id"; do
     sleep 3; t=$((t + 3))
     if [ "$t" -ge "$limit" ]; then
-      echo "active notification ids: [$(notif_ids)]"
+      echo "active notification ids: [$(all_notif_ids)]"
       echo "app alarms: $(app_alarm_count)"
       fail "notification $id did not appear within ${limit}s"
       return 1
     fi
   done
-  echo "notification $id shown (after ${t}s). active: [$(notif_ids)]"
+  echo "notification $id shown (after ${t}s). active: [$(all_notif_ids)]"
 }
 
 assert_notif_text() { dump_notifs | gq "$1" || { fail "no notification with text: $1"; return 1; }; echo "notification text ok: $1"; }
@@ -327,6 +343,113 @@ s10_upgrade() {
   flow 10b-after-upgrade "VERSION=$VERSION"
 }
 
+s11_water() {
+  fresh; set_clock "2026-12-06 09:00:00"
+  onboard 82 "חמישי"
+  flow 11a-water-app            # רישום מהאפליקציה: בית, מסך מים, כמות חופשית, מחיקה
+  go_home
+  # למחרת: 10:00, צפוי 333 מ"ל, נשתה 0 → מאחורי הקצב → תזכורת
+  set_clock "2026-12-07 09:00:00"
+  sleep 20
+  no_notif 8000 "09:00, no slot with a deficit yet"
+  set_clock "2026-12-07 09:59:30"
+  wait_notif 8000
+  assert_notif_text "הגיע הזמן לשתות"
+  adb shell cmd statusbar expand-notifications; sleep 2
+  flow 11b-water-notif
+  adb shell cmd statusbar collapse; sleep 1
+  no_notif 8000 "after tapping the cup button"
+  app_in_front && { fail "the notification button opened the app"; return 1; }
+  echo "cup logged from the notification without opening the app"
+  launch
+  flow 11c-water-after          # 0.2 נספר; מוסיפים שני בקבוקים → 1.6 ליטר
+  go_home
+  # 12:00: צפוי 667 מ"ל, נשתה 1600 → בקצב → אין תזכורת
+  set_clock "2026-12-07 11:59:30"
+  sleep 75
+  no_notif 8000 "12:00, ahead of pace"
+  shade_shot 11i-no-reminder-when-on-pace
+}
+
+s12_food() {
+  fresh; set_clock "2026-12-06 12:00:00"
+  onboard 82 "שני"
+  flow 12-food                  # צהריים נרשמה
+  go_home
+  set_clock "2026-12-06 13:29:30"
+  sleep 75
+  no_notif 6001 "lunch reminder (lunch already logged)"
+  set_clock "2026-12-06 19:29:30"
+  wait_notif 6002
+  assert_notif_text "ארוחת ערב"
+  no_notif 6001 "lunch reminder"
+  shade_shot 12f-dinner-reminder
+}
+
+s13_feel_badge() {
+  fresh; set_clock "2026-12-06 10:00:00"
+  onboard 82 "ראשון"
+  flow 13-feel
+}
+
+s14_summaries() {
+  fresh; set_clock "2026-12-06 20:00:00"
+  onboard 82 "שני"
+  flow 14-summaries
+  sleep 2
+  app_in_front && { fail "the share sheet did not open"; return 1; }
+  adb shell dumpsys activity activities | tr -d '\r' | grep -E "ResumedActivity|topResumedActivity" | head -2
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  go_home
+  set_clock "2026-12-06 20:59:30"
+  wait_notif 7000
+  assert_notif_text "הסיכום היומי מוכן"
+  shade_shot 14e-daily-summary-notification
+  set_clock "2026-12-13 08:59:30"      # יום ראשון הבא
+  sleep 45
+  assert_notif_text "הסיכום השבועי מוכן"
+  shade_shot 14f-weekly-summary-notification
+  set_clock "2027-01-01 08:59:30"      # ה-1 לחודש
+  sleep 45
+  assert_notif_text "הסיכום החודשי מוכן"
+  shade_shot 14g-monthly-summary-notification
+}
+
+s15_migration() {
+  adb uninstall $PKG > /dev/null 2>&1 || true
+  adb install "$PREV_APK" > /dev/null
+  adb shell dumpsys package $PKG | sed -n '/versionName/p'
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+  adb shell dumpsys deviceidle whitelist +$PKG > /dev/null
+  set_clock "2026-12-06 10:00:00"
+  onboard 82 "ראשון"
+  flow 15a-v102
+  go_home
+  adb install -r "$APK" > /dev/null || { fail "could not install the new version over the previous one"; return 1; }
+  adb shell dumpsys package $PKG | sed -n '/versionName/p' | gq "$VERSION" || { fail "installed version is not $VERSION"; return 1; }
+  launch
+  flow 15b-migrated "VERSION=$VERSION"
+}
+
+s16_widget() {
+  fresh; set_clock "2026-12-06 10:00:00"
+  onboard 82 "שני"
+  flow 16a-widget-add "BTN=set-widget-medium"
+  sleep 3
+  go_home; sleep 2
+  flow 16b-widget-use
+  app_in_front && { fail "the widget button opened the app"; return 1; }
+  launch
+  flow 16c-widget-app
+  # הווידג'ט הקטן
+  flow 16a-widget-add "BTN=set-widget-small"
+  sleep 3
+  go_home; sleep 2
+  shot 16f-both-widgets
+  adb shell dumpsys appwidget | tr -d '\r' | grep -c "provider=.*$PKG" | xargs echo "widgets bound:"
+  [ "$(adb shell dumpsys appwidget | tr -d '\r' | grep -c "InjectionWidget\|InjectionWaterWidget")" -ge 2 ] || { fail "widgets are not registered"; return 1; }
+}
+
 # ---------- הרצה ----------
 RESULTS=()
 FAILED=0
@@ -371,6 +494,12 @@ want 5 && run "5+6. injection notification, action button, repeat reminders" s05
 want 7 && run "7. shabbat and holiday" s07_shabbat_and_holiday
 want 9 && run "9. backup and restore" s09_backup_restore
 want 10 && run "10. upgrade from 1.0.0 keeps data" s10_upgrade
+want 11 && run "11. water: app, notification button, pace-based reminder" s11_water
+want 12 && run "12. food search and meal reminder" s12_food
+want 13 && run "13. feeling, badge, patterns" s13_feel_badge
+want 14 && run "14. daily, weekly and monthly summaries" s14_summaries
+want 15 && run "15. migration from 1.0.2 with data" s15_migration
+want 16 && run "16. home screen widget" s16_widget
 want 8 && run "8. alarms survive reboot" s08_reboot
 
 log "SUMMARY"

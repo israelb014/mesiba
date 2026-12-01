@@ -5,6 +5,7 @@ appId: com.ibfix.mesiba
     visible:
       id: "home-inject"
     timeout: 120000
+- runFlow: badge.yaml
 - assertVisible: "72.0"
 - assertVisible: ".*צד ימין.*"
 - takeScreenshot: 10b-home-after-upgrade

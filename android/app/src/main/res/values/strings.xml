@@ -4,4 +4,14 @@
     <string name="title_activity_main">מסיבה בתחת שלי</string>
     <string name="package_name">com.ibfix.mesiba</string>
     <string name="custom_url_scheme">com.ibfix.mesiba</string>
+    <string name="widget_small_label">זריקה</string>
+    <string name="widget_medium_label">זריקה ומים</string>
+    <string name="widget_small_desc">ימים עד הזריקה הבאה</string>
+    <string name="widget_medium_desc">ימים לזריקה, צד, מים ורישום מהיר</string>
+    <string name="widget_empty">פותחים את האפליקציה פעם אחת</string>
+    <string name="widget_bottle">בקבוק</string>
+    <string name="widget_cup">כוס</string>
+    <string name="scan_title">סריקת ברקוד</string>
+    <string name="scan_hint">מכוונים את הברקוד למסגרת</string>
+    <string name="scan_close">סגירה</string>
 </resources>

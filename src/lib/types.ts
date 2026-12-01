@@ -37,6 +37,107 @@ export interface Settings {
   rxAlert: boolean;
   backupOn: boolean;
   backupDays: number;
+  // --- שתייה ---
+  waterGoalMl: number;
+  bottleMl: number;
+  cupMl: number;
+  waterRemOn: boolean;
+  waterRemEveryMin: number;
+  waterRemFrom: string;
+  waterRemTo: string;
+  // --- אוכל ---
+  mealRemOn: boolean;
+  mealBreakfast: string;
+  mealLunch: string;
+  mealDinner: string;
+  // --- סיכומים ---
+  sumDailyOn: boolean;
+  sumDailyTime: string;
+  sumWeeklyOn: boolean;
+  sumMonthlyOn: boolean;
+}
+
+export type DrinkKind = 'bottle' | 'cup' | 'free';
+export interface Drink {
+  id?: number;
+  at: number; // epoch ms
+  ml: number;
+  kind: DrinkKind;
+}
+
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+export const MEAL_LABEL: Record<Meal, string> = { breakfast: 'בוקר', lunch: 'צהריים', dinner: 'ערב', snack: 'ביניים' };
+
+export interface FoodUnit {
+  l: string;
+  g: number;
+}
+
+/** מאכל במבנה אחיד: מהמאגר המובנה, מהמוצרים שלי או מ-Open Food Facts */
+export interface Food {
+  key: string;
+  id?: string;
+  name: string;
+  brand?: string;
+  kcal100: number;
+  protein100: number;
+  units: FoodUnit[];
+  source: 'db' | 'custom' | 'off';
+  barcode?: string | null;
+  servingGrams?: number | null;
+  drink?: boolean;
+}
+
+export interface FoodEntry {
+  id?: number;
+  date: DayKey;
+  meal: Meal;
+  at: number;
+  name: string;
+  grams: number;
+  kcal: number;
+  protein: number;
+  amount: number;
+  unit: string;
+  key?: string;
+  source?: string;
+  /** בחירה ידנית של "נחשב לנוזלים"; בלעדיה קובעים הכללים */
+  fluid?: boolean;
+}
+
+export interface CustomFood {
+  id: string;
+  name: string;
+  barcode: string | null;
+  kcal100: number;
+  protein100: number;
+  servingGrams: number | null;
+}
+
+/** מה שזוכרים על מאכל: הכמות האחרונה, כמה פעמים נרשם, מועדף, והגדרת המאכל להוספה בלחיצה */
+export interface FoodMemo {
+  amount: number;
+  unit: string;
+  count: number;
+  last: number;
+  fav?: boolean;
+  fluid?: boolean;
+  food: Food;
+}
+
+export const FEEL_TAGS = ['מצוין', 'בחילה', 'עייפות', 'כאב ראש', 'תיאבון נמוך', 'צרבת', 'עצירות', 'סחרחורת', 'אחר'] as const;
+export interface Feeling {
+  id?: number;
+  at: number;
+  tags: string[];
+  level: 1 | 2 | 3;
+  note?: string;
+}
+
+export interface QuotePick {
+  id: string;
+  text: string;
 }
 
 export interface Meta {
@@ -46,6 +147,13 @@ export interface Meta {
   /** תאריך זריקה אחרונה שהוזן בפתיחה הראשונה (בלי רשומת זריקה) */
   seedLastInjection: DayKey | null;
   rxAlertSent: boolean;
+  /** המשפט שנבחר לכל יום: מזהה משפט לפי תאריך (עבר, היום, והימים המתוזמנים קדימה) */
+  quotePlan: Record<DayKey, QuotePick>;
+  /** תגים שהתקבלו: מזהה ← מתי */
+  badges: Record<string, number>;
+  pensFinished: number;
+  barcodeScans: number;
+  summaryShares: number;
 }
 
 export const DOSES = [2.5, 5, 7.5, 10, 12.5, 15];
@@ -75,6 +183,21 @@ export const DEFAULT_SETTINGS: Settings = {
   rxAlert: true,
   backupOn: true,
   backupDays: 30,
+  waterGoalMl: 2000,
+  bottleMl: 700,
+  cupMl: 200,
+  waterRemOn: true,
+  waterRemEveryMin: 120,
+  waterRemFrom: '08:00',
+  waterRemTo: '20:00',
+  mealRemOn: true,
+  mealBreakfast: '08:30',
+  mealLunch: '13:30',
+  mealDinner: '19:30',
+  sumDailyOn: true,
+  sumDailyTime: '21:00',
+  sumWeeklyOn: true,
+  sumMonthlyOn: true,
 };
 
 export function defaultMeta(now: number): Meta {
@@ -84,5 +207,10 @@ export function defaultMeta(now: number): Meta {
     lastUpdateCheck: 0,
     seedLastInjection: null,
     rxAlertSent: false,
+    quotePlan: {},
+    badges: {},
+    pensFinished: 0,
+    barcodeScans: 0,
+    summaryShares: 0,
   };
 }

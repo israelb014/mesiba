@@ -1,0 +1,79 @@
+# 13. רישום הרגשה, קבלת תג, מסך דפוסים ומסך תגים
+appId: com.ibfix.mesiba
+---
+- tapOn:
+    id: "home-inject"
+- extendedWaitUntil:
+    visible:
+      id: "sheet-save"
+    timeout: 15000
+- tapOn:
+    id: "sheet-save"
+- runFlow: badge.yaml
+- extendedWaitUntil:
+    visible:
+      id: "home-feel-invite"
+    timeout: 15000
+- takeScreenshot: 13a-home-feel-invite
+- tapOn:
+    id: "home-feel-invite"
+- extendedWaitUntil:
+    visible: "בחילה"
+    timeout: 15000
+- tapOn: "בחילה"
+- tapOn: "עייפות"
+- tapOn:
+    id: "feel-level-3"
+- takeScreenshot: 13b-feel-sheet
+- tapOn:
+    id: "sheet-save"
+- extendedWaitUntil:
+    visible:
+      id: "new-badges"
+    timeout: 15000
+- assertVisible: "תג חדש!"
+- assertVisible: "מדברת על זה"
+- takeScreenshot: 13c-badge-earned
+- tapOn:
+    id: "dlg-confirm"
+- assertNotVisible:
+    id: "home-feel-invite"
+- runFlow:
+    file: tile.yaml
+    env:
+      TILE: "tile-feel"
+- extendedWaitUntil:
+    visible:
+      id: "feel-patterns"
+    timeout: 15000
+- assertVisible: "בחילה"
+- assertVisible: "חזק"
+- takeScreenshot: 13d-feel-screen
+- tapOn:
+    id: "feel-patterns"
+- extendedWaitUntil:
+    visible: "לפי ימים מאז הזריקה"
+    timeout: 15000
+- assertVisible: "יום הזריקה"
+- assertVisible: "לפי מינון"
+- takeScreenshot: 13e-patterns
+- tapOn:
+    id: "btn-back"
+- tapOn:
+    id: "btn-back"
+- runFlow:
+    file: tile.yaml
+    env:
+      TILE: "tile-badges"
+- extendedWaitUntil:
+    visible: "התגים שלי"
+    timeout: 15000
+- assertVisible: "2 מתוך.*"
+- assertVisible: "הדקירה הראשונה"
+- takeScreenshot: 13f-badges
+- scrollUntilVisible:
+    element: "מאה ימים של דיסקו.*"
+    direction: DOWN
+- takeScreenshot: 13g-badges-bottom
+- tapOn:
+    id: "btn-back"

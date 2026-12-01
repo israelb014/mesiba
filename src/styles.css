@@ -1246,3 +1246,899 @@ ul {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ================= גרסה 1.1.0 ================= */
+
+/* ---------- בית: גלילה, משפט היום, מים, אריחים ---------- */
+.home {
+  display: block;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(26px + var(--sab));
+}
+
+.home > * {
+  margin-inline: auto;
+}
+
+.home .ring-btn {
+  display: block;
+  width: min(64vw, 250px);
+  min-height: 0;
+  max-height: none;
+}
+
+.home .dose-line {
+  text-align: center;
+}
+
+.quote {
+  max-width: 420px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0 10px;
+  text-align: center;
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--muted);
+  text-wrap: balance;
+  animation: fade-in 0.6s both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.invite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  border: 1px dashed rgba(245, 197, 107, 0.45);
+  color: var(--gold);
+  font-size: 15.5px;
+  font-weight: 600;
+  animation: fade-in 0.5s both;
+}
+
+.invite:active {
+  background: rgba(245, 197, 107, 0.08);
+}
+
+.water-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+
+.water-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.water-txt strong {
+  font-size: 19px;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.water-txt span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.water-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.quick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 58px;
+  padding: 8px 8px 6px;
+  border-radius: 14px;
+  background: rgba(245, 197, 107, 0.14);
+  color: var(--gold);
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: transform 0.15s;
+}
+
+.quick:active {
+  transform: scale(0.92);
+  background: rgba(245, 197, 107, 0.26);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 84px;
+  padding: 10px 4px;
+  border-radius: 20px;
+  color: var(--gold);
+  transition: transform 0.15s;
+}
+
+.tile span {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--cream);
+}
+
+.tile:active {
+  transform: scale(0.94);
+}
+
+/* ---------- טבעת קטנה וגרף עמודות ---------- */
+.mring {
+  position: relative;
+  flex: none;
+}
+
+.mring svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mring-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.bars {
+  width: 100%;
+  height: auto;
+}
+
+.bars-tick {
+  font-size: 12px;
+  fill: var(--muted);
+  font-family: inherit;
+}
+
+.bar-fill {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: bar-up 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+@keyframes bar-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* ---------- מסך מים ---------- */
+.big-ring {
+  display: grid;
+  place-items: center;
+  margin: 6px 0 16px;
+}
+
+.big-ring .mring svg {
+  filter: drop-shadow(0 0 16px rgba(255, 110, 120, 0.35));
+}
+
+.quick-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.quick-big {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 8px 12px;
+  border-radius: 20px;
+  color: var(--gold);
+  transition: transform 0.15s;
+}
+
+.quick-big b {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--cream);
+}
+
+.quick-big small {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.quick-big:active {
+  transform: scale(0.95);
+}
+
+.free-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  direction: ltr;
+}
+
+.free-row span {
+  flex: 1;
+  direction: rtl;
+  font-size: 16.5px;
+  color: var(--muted);
+}
+
+.mini-add:disabled {
+  opacity: 0.35;
+}
+
+.link.center {
+  display: block;
+  margin: 10px auto 18px;
+}
+
+.set-note.center,
+.center {
+  text-align: center;
+  justify-content: center;
+}
+
+.streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(245, 197, 107, 0.13);
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bars-card {
+  padding: 12px 10px 4px;
+  margin-bottom: 18px;
+}
+
+.item-side.wide {
+  flex: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-main.sm {
+  flex: 0.7;
+  font-size: 17px;
+}
+
+/* ---------- צ'יפים, שדות ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--card-line);
+  color: var(--cream);
+  font-size: 17px;
+  font-weight: 600;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.15s;
+}
+
+.chip-btn i {
+  font-style: normal;
+  font-size: 13.5px;
+  opacity: 0.7;
+}
+
+.chip-btn.on {
+  background: var(--gold);
+  border-color: transparent;
+  color: #3a240a;
+  font-weight: 800;
+}
+
+.chip-btn:not(.static):active {
+  transform: scale(0.94);
+}
+
+.chips.small .chip-btn {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  font-size: 14.5px;
+}
+
+.field-label {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.seg3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.seg4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.seg3 button,
+.seg4 button {
+  height: 46px;
+  font-size: 17px;
+}
+
+.note-in {
+  width: 100%;
+  min-height: 92px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--card-line);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--cream);
+  font: inherit;
+  font-size: 17px;
+  resize: none;
+  outline: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.note-in:focus,
+.field input:focus,
+.search-box:focus-within {
+  border-color: var(--gold);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field span {
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+.field input {
+  height: 50px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--card-line);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--cream);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  outline: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.notice {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(245, 197, 107, 0.1);
+  color: var(--cream);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.notice.warn {
+  background: rgba(255, 107, 94, 0.14);
+}
+
+/* ---------- הרגשה ודפוסים ---------- */
+.feel-item {
+  padding: 10px 14px 12px;
+  border-radius: 18px;
+  animation: item-in 0.35s both;
+}
+
+.feel-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.feel-when {
+  flex: 1;
+  font-size: 14.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.feel-level {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.feel-note {
+  margin-top: 8px;
+  font-size: 15.5px;
+  line-height: 1.4;
+  color: var(--cream);
+  white-space: pre-wrap;
+}
+
+.pat-row {
+  padding: 10px 0;
+  border-top: 1px solid var(--card-line);
+}
+
+.pat-row:first-of-type {
+  border-top: 0;
+}
+
+.pat-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.pat-head b {
+  font-size: 17px;
+}
+
+.pat-head small {
+  font-size: 13.5px;
+  color: var(--faint);
+}
+
+/* ---------- אוכל ---------- */
+.day-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.day-nav strong {
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.day-nav .icon-btn:disabled {
+  opacity: 0.25;
+}
+
+.stats.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.quick-strip {
+  display: flex;
+  gap: 8px;
+  margin: 0 -18px 12px;
+  padding: 2px 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.quick-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.quick-chip {
+  flex: none;
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 15px;
+  white-space: nowrap;
+  color: var(--gold);
+}
+
+.fav-on {
+  color: var(--gold);
+  fill: var(--gold);
+}
+
+.meal {
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border-radius: 20px;
+}
+
+.meal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.meal-head h2 {
+  flex: 1;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.meal-sum {
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.meal-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--card-line);
+  animation: item-in 0.35s both;
+}
+
+.meal-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.meal-txt b {
+  font-size: 17px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meal-txt small {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 16px;
+  border-radius: 18px;
+  border: 1px solid var(--card-line);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--muted);
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--cream);
+  font: inherit;
+  font-size: 18px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.search-box input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.food-search .set-btns {
+  margin: 0;
+}
+
+.food-h {
+  margin: 6px 2px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.food-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.food-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  text-align: start;
+}
+
+.food-row:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.food-name {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.food-meta {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.food-quick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.food-quick .food-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.amount-row {
+  display: flex;
+  justify-content: center;
+}
+
+.amount-num {
+  width: 220px;
+}
+
+.calc {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.calc div {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 4px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.calc b {
+  font-size: 24px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc small {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- תגים ורצפים ---------- */
+.streaks {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.streak {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  color: var(--faint);
+}
+
+.streak.on {
+  color: var(--orange);
+}
+
+.streak strong {
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--cream);
+  font-variant-numeric: tabular-nums;
+}
+
+.streak span {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cream);
+}
+
+.streak small {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.badge-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 6px 10px;
+  border-radius: 20px;
+  text-align: center;
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.badge.got {
+  filter: none;
+  opacity: 1;
+  animation: item-in 0.4s both;
+}
+
+.badge-ic {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+}
+
+.badge.got .badge-ic,
+.badge-ic.got {
+  background: var(--grad);
+  color: #fff8ef;
+  box-shadow: 0 8px 20px -8px rgba(255, 90, 120, 0.7);
+}
+
+.badge b {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.badge small {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.new-badges {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 44vh;
+  margin: 4px 0 6px;
+  overflow-y: auto;
+  text-align: start;
+}
+
+.new-badges li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.new-badges div {
+  display: flex;
+  flex-direction: column;
+}
+
+.new-badges b {
+  font-size: 17px;
+}
+
+.new-badges small {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* ---------- סיכומים ---------- */
+.sum {
+  padding: 6px 18px;
+  animation: item-in 0.35s both;
+}
+
+.sum-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--card-line);
+}
+
+.sum-row:first-child {
+  border-top: 0;
+}
+
+.sum-row span {
+  flex: none;
+  font-size: 15.5px;
+  color: var(--muted);
+}
+
+.sum-row b {
+  font-size: 17px;
+  font-weight: 700;
+  text-align: end;
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+
+.share-btn {
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.btn svg {
+  flex: none;
+}
+
+.set-btns .btn {
+  gap: 8px;
+}

@@ -104,7 +104,116 @@ export function DiscoIcon({ size = 96 }: { size?: number }) {
         <ellipse cx="48" cy="54" rx="12" ry="30" />
         <ellipse cx="48" cy="54" rx="24" ry="30" />
       </g>
-      <path d="M32 40l2.2 5.8L40 48l-5.8 2.2L32 56l-2.2-5.8L24 48l5.800-2.2Z" fill="#FFF3E2" opacity="0.9" />
+      <path d="M32 40l2.2 5.8L40 48l-5.8 2.2L32 56l-2.2-5.8L24 48l5.8-2.2Z" fill="#FFF3E2" opacity="0.9" />
     </svg>
   );
 }
+
+export const DropIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M12 3.2c3 3.6 6 6.9 6 10.3a6 6 0 0 1-12 0c0-3.4 3-6.7 6-10.3Z" />
+  </Base>
+);
+export const BottleIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M10 2.5h4v3l1.6 2.3c.6.8.9 1.8.9 2.8V19a2.5 2.5 0 0 1-2.5 2.5h-4A2.5 2.5 0 0 1 7.5 19v-8.4c0-1 .3-2 .9-2.8L10 5.5v-3Z" />
+    <path d="M7.5 13h9" />
+  </Base>
+);
+export const CupIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M6 4h12l-1.4 15a2 2 0 0 1-2 1.8H9.4a2 2 0 0 1-2-1.8L6 4Z" />
+    <path d="M6.7 10h10.6" />
+  </Base>
+);
+export const ForkIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2 1.5-3 4-3 7 0 1.7 1 3 3 3" />
+  </Base>
+);
+export const HeartIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M12 20.5s-7.5-4.4-7.5-10.2A4.3 4.3 0 0 1 12 7.7a4.3 4.3 0 0 1 7.5 2.6c0 5.8-7.5 10.2-7.5 10.2Z" />
+  </Base>
+);
+export const MedalIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="12" cy="14.5" r="5.5" />
+    <path d="M8.5 10 6 3h4l2 4 2-4h4l-2.5 7M12 12.3l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3.9-1.8Z" />
+  </Base>
+);
+export const BarsIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M5 20V11M12 20V4M19 20v-6" />
+  </Base>
+);
+export const ShareIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="18" cy="5.5" r="2.5" />
+    <circle cx="6" cy="12" r="2.5" />
+    <circle cx="18" cy="18.5" r="2.5" />
+    <path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1" />
+  </Base>
+);
+export const SearchIcon = (p: P) => (
+  <Base {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m20 20-4.3-4.3" />
+  </Base>
+);
+export const ScanIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8.5v7M11 8.5v7M14 8.5v7M16.5 8.5v7" />
+  </Base>
+);
+export const StarIcon = (p: P) => (
+  <Base {...p}>
+    <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z" />
+  </Base>
+);
+export const NeedleIcon = (p: P) => (
+  <Base {...p}>
+    <path d="m17 3 4 4M19 5l-3 3M8.5 8.5l7 7M14.5 6.5l3 3-8.5 8.5H6v-3l8.5-8.5ZM6 18l-3 3M11 10l1.5 1.5M9 12l1.5 1.5" />
+  </Base>
+);
+export const ScaleIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="3.5" y="4" width="17" height="16" rx="4" />
+    <path d="M8 9.5a5.7 5.7 0 0 1 8 0M12 12l1.8-2.8" />
+  </Base>
+);
+export const ShieldIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M12 3 5 5.8v5.7c0 4.3 2.9 7.7 7 9.5 4.1-1.8 7-5.2 7-9.5V5.8L12 3Z" />
+    <path d="m9 12 2.2 2.2L15.2 10" />
+  </Base>
+);
+export const FlagIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M6 21V4M6 4.5h11l-2 3.8 2 3.8H6" />
+  </Base>
+);
+export const PenIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="9" y="3" width="6" height="14" rx="2" />
+    <path d="M12 17v4M9 7h6M10.5 21h3" />
+  </Base>
+);
+export const LockIcon = (p: P) => (
+  <Base {...p}>
+    <rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" />
+    <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+  </Base>
+);
+export const FlameIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M12 21a6 6 0 0 0 6-6c0-3.5-2.5-5.5-3.5-8.5-1 1.5-1.5 2.5-1.5 4-1.5-1-2.5-3.5-2-6.5C8 6.5 6 10 6 15a6 6 0 0 0 6 6Z" />
+  </Base>
+);
+export const SmallDiscoIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M12 3v3" />
+    <circle cx="12" cy="13.5" r="7.5" />
+    <path d="M4.5 13.5h15M6 9.5h12M6 17.5h12M12 6c-2.5 2-2.5 13 0 15M12 6c2.5 2 2.5 13 0 15" />
+  </Base>
+);

@@ -26,6 +26,7 @@ appId: com.ibfix.mesiba
     visible: "שיא חדש!"
     timeout: 15000
 - takeScreenshot: 02b-new-record
+- runFlow: badge.yaml
 - assertVisible: "81.5"
 - assertVisible: "ירדת"
 - assertVisible: "0.5"
@@ -51,6 +52,7 @@ appId: com.ibfix.mesiba
 - takeScreenshot: 02d-weigh-edit
 - tapOn:
     id: "sheet-save"
+- runFlow: badge.yaml
 - extendedWaitUntil:
     visible: "גרף משקל: 1 שקילות, אחרונה 80.5"
     timeout: 15000

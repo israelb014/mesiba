@@ -1,0 +1,19 @@
+# 16. הווידג'ט הבינוני על מסך הבית של הטלפון: מציג זריקה ומים, וכפתור "כוס" רושם ישר ממנו
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible: "0.0 / 2.0 ליטר"
+    timeout: 30000
+- assertVisible: "עוד יום אחד לזריקה"
+- assertVisible: "מים: 0.0 מתוך 2.0 ליטר"
+- assertVisible: "בקבוק"
+- takeScreenshot: 16c-widget-on-home-screen
+- tapOn: "כוס"
+- extendedWaitUntil:
+    visible: "0.2 / 2.0 ליטר"
+    timeout: 20000
+- tapOn: "בקבוק"
+- extendedWaitUntil:
+    visible: "0.9 / 2.0 ליטר"
+    timeout: 20000
+- takeScreenshot: 16d-widget-after-buttons

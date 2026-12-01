@@ -1,0 +1,14 @@
+# 11. כפתור "כוס" בתזכורת השתייה (מגירת ההתראות פתוחה) — רושם בלי לפתוח את האפליקציה
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible: "הגיע הזמן לשתות"
+    timeout: 20000
+- assertVisible: "שתית 0.0 מתוך 2.0 ליטר"
+- assertVisible: "בקבוק"
+- takeScreenshot: 11f-water-reminder
+- tapOn: "כוס"
+- extendedWaitUntil:
+    notVisible: "הגיע הזמן לשתות"
+    timeout: 15000
+- takeScreenshot: 11g-after-notification-button

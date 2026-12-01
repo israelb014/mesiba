@@ -14,6 +14,7 @@ appId: com.ibfix.mesiba
           id: "step-minus-01"
 - tapOn:
     id: "sheet-save"
+- runFlow: badge.yaml
 - extendedWaitUntil:
     visible: "ירדת"
     timeout: 15000
@@ -25,6 +26,7 @@ appId: com.ibfix.mesiba
     timeout: 15000
 - tapOn:
     id: "sheet-save"
+- runFlow: badge.yaml
 - extendedWaitUntil:
     visible: ".*צד ימין.*"
     timeout: 15000
@@ -46,6 +48,7 @@ appId: com.ibfix.mesiba
 - takeScreenshot: 09b-save-dialog
 - tapOn:
     id: "android:id/button1"
+- runFlow: badge.yaml
 - extendedWaitUntil:
     visible: "גיבוי אחרון:.*"
     timeout: 30000
