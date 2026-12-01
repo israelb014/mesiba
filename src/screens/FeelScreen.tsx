@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { BarsIcon, PlusIcon, TrashIcon } from '../components/Icons';
 import { Dialog, Header } from '../components/ui';
-import { dayKey, diffDays, fmtDate, timeOf } from '../lib/dates';
+import { fmtDuration, fmtInt } from '../lib/band';
+import { dayKey, diffDays, fmtDate, fmtDayMonth, fmtKg, timeOf } from '../lib/dates';
+import { afterInjection, sleepVsWeight } from '../lib/patterns';
 import { SIDE_LABEL, type Feeling, type Injection } from '../lib/types';
 import { useStore } from '../store';
 
@@ -118,7 +120,10 @@ export function PatternsScreen({ onBack }: { onBack: () => void }) {
       groups: group(feelings, injections, (_f, i) => `צד ${SIDE_LABEL[i.side]}`, (a, b) => a.localeCompare(b, 'he')),
     },
   ];
-  const any = sections.some((s) => s.groups.length);
+  const today = dayKey(new Date());
+  const weeks = data.band.length ? sleepVsWeight(data, today) : [];
+  const after = data.band.length ? afterInjection(data) : [];
+  const any = sections.some((s) => s.groups.length) || weeks.length > 0 || after.length > 0;
   return (
     <div className="screen">
       <Header title="דפוסים" onBack={onBack} />
@@ -148,6 +153,62 @@ export function PatternsScreen({ onBack }: { onBack: () => void }) {
                 ))}
               </section>
             ),
+        )}
+        {after.length > 0 && (
+          <section id="pat-after" className="card set">
+            <h2>צעדים, שינה והרגשה אחרי הזריקה</h2>
+            <p className="set-note">ממוצע מהצמיד בכל יום אחרי זריקה, לצד מה שדיווחת באותו יום.</p>
+            {after.map((r) => (
+              <div key={r.offset} className="pat-row">
+                <div className="pat-head">
+                  <b>{DAY_LABELS[r.offset]}</b>
+                  <small>{r.days ? (r.days === 1 ? 'יום אחד' : `${r.days} ימים`) : ''}</small>
+                </div>
+                <div className="pat-nums">
+                  <span>
+                    צעדים <b>{r.steps != null ? fmtInt(r.steps) : '—'}</b>
+                  </span>
+                  <span>
+                    שינה <b>{r.sleepMin != null ? fmtDuration(r.sleepMin) : '—'}</b>
+                  </span>
+                </div>
+                {r.tags.length > 0 && (
+                  <div className="chips small">
+                    {r.tags.map(([t, n]) => (
+                      <span key={t} className="chip-btn static">
+                        {t}
+                        {n > 1 && <i> ×{n}</i>}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </section>
+        )}
+        {weeks.length > 0 && (
+          <section id="pat-sleep" className="card set">
+            <h2>שינה ושינוי משקל, שבוע אחרי שבוע</h2>
+            <p className="set-note">שעות שינה ממוצעות בלילה, ולידן השינוי במשקל באותו שבוע.</p>
+            {weeks.map((w) => (
+              <div key={w.from} className="pat-row">
+                <div className="pat-head">
+                  <b>
+                    {fmtDayMonth(w.from)}–{fmtDayMonth(w.to)}
+                  </b>
+                </div>
+                <div className="pat-nums">
+                  <span>
+                    שינה <b>{w.sleepMin != null ? fmtDuration(w.sleepMin) : '—'}</b>
+                  </span>
+                  <span>
+                    משקל{' '}
+                    <b>{w.weightChange == null ? '—' : Math.abs(w.weightChange) < 0.05 ? 'בלי שינוי' : `${w.weightChange < 0 ? 'ירידה של' : 'עלייה של'} ${fmtKg(Math.abs(w.weightChange))} ק"ג`}</b>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </section>
         )}
       </main>
     </div>

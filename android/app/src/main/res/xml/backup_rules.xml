@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- פרטי החיבור לצמיד לא נכללים בגיבוי האוטומטי של אנדרואיד -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="mesiba_band.xml" />
+</full-backup-content>

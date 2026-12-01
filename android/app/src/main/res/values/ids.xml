@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="pair_confirm" type="id" />
+    <item name="pair_cancel" type="id" />
+</resources>

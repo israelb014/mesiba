@@ -10,6 +10,10 @@ import { waterByDay } from './water';
 export const NO_REPEAT_DAYS = 30;
 /** כמה ימים קדימה בוחרים משפט (בשביל תזכורות השקילה שכבר מתוזמנות) */
 export const QUOTE_DAYS_AHEAD = 21;
+/** ספים לחוקי הצמיד */
+export const BIG_STEPS = 10000;
+export const SHORT_NIGHT_MIN = 6 * 60;
+export const GOOD_NIGHT_MIN = 7.5 * 60;
 
 export interface QuoteCtx {
   injectToday: boolean;
@@ -20,6 +24,9 @@ export interface QuoteCtx {
   streakRecord: { what: string; n: number } | null;
   trend: 'down' | 'steady' | null;
   water: 'good' | 'low' | null;
+  /** מהצמיד: הלילה האחרון, והצעדים של אתמול. אין מצב "מעט צעדים" — על זה לא מעירים. */
+  sleep: 'short' | 'good' | null;
+  steps: 'big' | null;
 }
 
 export const EMPTY_CTX: QuoteCtx = {
@@ -31,9 +38,11 @@ export const EMPTY_CTX: QuoteCtx = {
   streakRecord: null,
   trend: null,
   water: null,
+  sleep: null,
+  steps: null,
 };
 
-/** סדר העדיפות: זריקה → אבן דרך במשקל → רצף → מגמה שבועית → מים של אתמול → חיזוק כללי */
+/** סדר העדיפות: זריקה → אבן דרך במשקל → רצף → מגמה שבועית → צעדים ושינה מהצמיד → מים של אתמול → חיזוק כללי */
 export function categories(c: QuoteCtx): QuoteCat[] {
   const out: QuoteCat[] = [];
   if (c.injectToday) out.push('injectDay');
@@ -43,6 +52,9 @@ export function categories(c: QuoteCtx): QuoteCat[] {
   if (c.streakRecord) out.push('streakRecord');
   if (c.trend === 'down') out.push('trendDown');
   if (c.trend === 'steady') out.push('trendSteady');
+  if (c.steps === 'big') out.push('stepsBig');
+  if (c.sleep === 'short') out.push('sleepShort');
+  if (c.sleep === 'good') out.push('sleepGood');
   if (c.water === 'good') out.push('waterGood');
   if (c.water === 'low') out.push('waterLow');
   out.push('general');
@@ -152,6 +164,20 @@ export function quoteCtx(data: AppData, day: DayKey, today: DayKey, rest: Set<Da
     const last = inRange(-7, -1);
     const before = inRange(-14, -8);
     if (last.length && before.length) c.trend = avg(last) - avg(before) <= -0.1 ? 'down' : 'steady';
+  }
+
+  // צמיד: יום עם הרבה צעדים אתמול, והלילה האחרון (קצר או טוב). על יום רגיל או שקט לא אומרים כלום.
+  const bandPrev = data.band.find((b) => b.date === prev);
+  const steps = bandPrev?.steps ?? null;
+  if (steps != null) {
+    const past = data.band.filter((b) => b.date < prev && b.date >= addDays(prev, -30) && b.steps != null).map((b) => b.steps as number);
+    const usual = past.length >= 7 ? avg(past) : null;
+    if (steps >= BIG_STEPS || (usual != null && steps >= 8000 && steps >= usual * 1.3)) c.steps = 'big';
+  }
+  const night = (data.band.find((b) => b.date === day) ?? bandPrev)?.sleep ?? null;
+  if (night) {
+    if (night.minutes < SHORT_NIGHT_MIN) c.sleep = 'short';
+    else if (night.minutes >= GOOD_NIGHT_MIN || (night.score ?? 0) >= 85) c.sleep = 'good';
   }
 
   // מים של אתמול (לא אחרי שבת/חג, ורק אם היא משתמשת ברישום המים)

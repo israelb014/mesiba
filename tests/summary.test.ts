@@ -28,6 +28,8 @@ const data: AppData = {
   ],
   customFoods: [],
   foodMemory: {},
+  band: [],
+  bandMeta: { lastPolarSync: null },
 };
 const line = (s: { lines: { label: string; value: string }[] }, label: string) => s.lines.find((l) => l.label === label)!.value;
 

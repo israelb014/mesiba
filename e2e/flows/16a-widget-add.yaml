@@ -2,11 +2,7 @@
 appId: com.ibfix.mesiba
 ---
 - runFlow: start.yaml
-- tapOn:
-    id: "btn-gear"
-- extendedWaitUntil:
-    visible: "הגדרות"
-    timeout: 15000
+- runFlow: settings.yaml
 - scrollUntilVisible:
     element:
       id: ${BTN}
@@ -15,6 +11,18 @@ appId: com.ibfix.mesiba
 - takeScreenshot: 16a-settings-widget
 - tapOn:
     id: ${BTN}
+# לחיצה שלא נקלטה באמולטור עמוס: מוודאים שהדיאלוג נפתח, ואם לא - לוחצים שוב
+- extendedWaitUntil:
+    visible: "Add to home screen|Add automatically|Add"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Add to home screen|Add automatically|Add"
+    commands:
+      - tapOn:
+          id: ${BTN}
+          retryTapIfNoChange: false
 - extendedWaitUntil:
     visible: "Add to home screen|Add automatically|Add"
     timeout: 30000

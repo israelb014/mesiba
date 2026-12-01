@@ -1,0 +1,43 @@
+# 17. בלי רשת: סנכרון נכשל בשקט, הנתונים נשארים, והאפליקציה ממשיכה לעבוד
+appId: com.ibfix.mesiba
+---
+- runFlow: settings.yaml
+- scrollUntilVisible:
+    element:
+      id: "band-sync"
+    direction: DOWN
+    visibilityPercentage: 100
+- tapOn:
+    id: "band-sync"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "סנכרן עכשיו"
+    timeout: 60000
+- assertVisible:
+    id: "band-state"
+    text: "מחובר"
+- assertNotVisible:
+    id: "toast"
+- takeScreenshot: 17r-offline-sync-is-silent
+- runFlow: home.yaml
+- scrollUntilVisible:
+    element:
+      id: "home-cup"
+    direction: DOWN
+    visibilityPercentage: 100
+- tapOn:
+    id: "home-cup"
+    retryTapIfNoChange: false
+- runFlow: badge.yaml
+- extendedWaitUntil:
+    visible: "0.2 / 2.0 ליטר"
+    timeout: 15000
+- runFlow:
+    file: tile.yaml
+    env:
+      TILE: "tile-body"
+- extendedWaitUntil:
+    visible: "9,321"
+    timeout: 15000
+- takeScreenshot: 17s-offline-body
+- runFlow: home.yaml

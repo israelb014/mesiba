@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { WeightChart } from '../components/Chart';
-import { ChevronIcon, ShareIcon } from '../components/Icons';
+import { ChevronIcon, ExportIcon, ShareIcon } from '../components/Icons';
 import { Header } from '../components/ui';
 import { dayKey } from '../lib/dates';
-import { shareImage } from '../lib/native';
+import { weekExport } from '../lib/export';
+import { shareImage, shareText } from '../lib/native';
 import { quoteOf } from '../lib/quotes';
 import { summaryImage } from '../lib/shareImage';
-import { summaryFor, type SummaryKind } from '../lib/summary';
+import { summaryFor, weekOf, type SummaryKind } from '../lib/summary';
 import { useStore } from '../store';
 
 const TABS: { v: SummaryKind; l: string }[] = [
@@ -86,6 +87,23 @@ export function SummaryScreen({ onBack, initial, toast }: { onBack: () => void; 
           <ShareIcon size={22} />
           שיתוף כתמונה
         </button>
+        <button
+          id="sum-export"
+          className="btn btn-ghost export-btn"
+          onClick={async () => {
+            // השבוע הנבחר: בלשונית השבועית זה השבוע שמוצג; בשאר — השבוע של היום שמוצג / של סוף החודש
+            const week = weekOf(sum.kind === 'weekly' ? sum.from : sum.to > today ? today : sum.to);
+            try {
+              await shareText(weekExport(data, week.from), `ייצוא לניתוח · ${week.from}`);
+            } catch {
+              toast('הייצוא לא הצליח');
+            }
+          }}
+        >
+          <ExportIcon size={20} />
+          ייצוא לניתוח
+        </button>
+        <p className="set-note center">טקסט פשוט של השבוע, יום אחרי יום, לשיתוף.</p>
       </main>
     </div>
   );

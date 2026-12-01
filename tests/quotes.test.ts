@@ -19,6 +19,8 @@ function make(over: Partial<AppData> = {}): AppData {
     feelings: [],
     customFoods: [],
     foodMemory: {},
+    band: [],
+    bandMeta: { lastPolarSync: null },
     ...over,
   };
 }

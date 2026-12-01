@@ -4,11 +4,7 @@ appId: com.ibfix.mesiba
 - assertVisible: "70.0"
 - assertVisible: ".*צד שמאל.*"
 - takeScreenshot: 09d-home-after-wipe
-- tapOn:
-    id: "btn-gear"
-- extendedWaitUntil:
-    visible: "הגדרות"
-    timeout: 15000
+- runFlow: settings.yaml
 - scrollUntilVisible:
     element: "עוד לא נעשה גיבוי"
     direction: DOWN

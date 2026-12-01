@@ -126,6 +126,35 @@ export interface FoodMemo {
   food: Food;
 }
 
+/** אימון אחד מהצמיד */
+export interface BandWorkout {
+  start: string;
+  minutes: number;
+  sport: string;
+  kcal: number | null;
+  avgHr: number | null;
+  distanceM: number | null;
+}
+
+/** יום אחד של נתוני צמיד, כפי שהגיע מהשרת. כל שדה יכול להיות חסר. */
+export interface BandDay {
+  date: DayKey;
+  updatedAt: string;
+  steps: number | null;
+  distanceM: number | null;
+  activeKcal: number | null;
+  totalKcal: number | null;
+  sleep: { start: string; end: string; minutes: number; score: number | null } | null;
+  recharge: { status: string; ans: number | null } | null;
+  hr: { resting: number | null; avg: number | null; min: number | null; max: number | null } | null;
+  workouts: BandWorkout[];
+}
+
+export interface BandMeta {
+  /** מתי הצמיד סונכרן לאחרונה מול השרת (לפי השרת) */
+  lastPolarSync: string | null;
+}
+
 export const FEEL_TAGS = ['מצוין', 'בחילה', 'עייפות', 'כאב ראש', 'תיאבון נמוך', 'צרבת', 'עצירות', 'סחרחורת', 'אחר'] as const;
 export interface Feeling {
   id?: number;

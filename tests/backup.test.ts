@@ -23,6 +23,21 @@ const data = {
       food: { key: 'db:שוקו', name: 'שוקו', kcal100: 56, protein100: 3.2, units: [{ l: 'כוס', g: 250 }], source: 'db' as const, drink: true },
     },
   },
+  band: [
+    {
+      date: '2026-11-30',
+      updatedAt: '2026-11-30T20:00:00Z',
+      steps: 8432,
+      distanceM: 6100,
+      activeKcal: 420,
+      totalKcal: 2010,
+      sleep: { start: '2026-11-29T22:40:00Z', end: '2026-11-30T05:55:00Z', minutes: 435, score: 82 },
+      recharge: { status: 'good', ans: 1.5 },
+      hr: { resting: 58, avg: 71, min: 49, max: 142 },
+      workouts: [{ start: '2026-11-30T16:00:00Z', minutes: 30, sport: 'running', kcal: 250, avgHr: 140, distanceM: 4200 }],
+    },
+  ],
+  bandMeta: { lastPolarSync: '2026-11-30T20:05:00Z' },
 };
 
 describe('גיבוי ושחזור', () => {
@@ -36,7 +51,7 @@ describe('גיבוי ושחזור', () => {
     expect(back.weights).toEqual(data.weights);
     expect(back.injections).toEqual([{ at: 1795000000000, doseMg: 5, side: 'right', site: 'thigh' }]);
     expect(back.meta.seedLastInjection).toBe('2026-11-23');
-    expect(JSON.parse(buildBackup(data, new Date())).schema).toBe(2);
+    expect(JSON.parse(buildBackup(data, new Date())).schema).toBe(3);
   });
 
   it('הנתונים החדשים של 1.1.0 נשמרים ומשוחזרים', () => {
@@ -76,6 +91,30 @@ describe('גיבוי ושחזור', () => {
     expect(back.settings.waterGoalMl).toBe(2000);
     expect(back.settings.mealLunch).toBe('13:30');
     expect(back.meta.badges).toEqual({});
+    expect(back.band).toEqual([]);
+    expect(back.bandMeta).toEqual({ lastPolarSync: null });
+  });
+
+  it('קובץ גיבוי מגרסה 1.1.0 (סכימה 2) ממשיך להיטען, בלי נתוני צמיד', () => {
+    const f = JSON.parse(buildBackup(data, new Date()));
+    delete f.band;
+    delete f.bandMeta;
+    f.schema = 2;
+    const back = parseBackup(JSON.stringify(f));
+    expect(back.drinks).toHaveLength(1);
+    expect(back.foods).toHaveLength(1);
+    expect(back.band).toEqual([]);
+  });
+
+  it('נתוני הצמיד נכללים בגיבוי; אסימון וכתובת שרת לא', () => {
+    const text = buildBackup(data, new Date('2026-11-30T12:00'));
+    const back = parseBackup(text);
+    expect(back.band).toEqual(data.band);
+    expect(back.bandMeta).toEqual(data.bandMeta);
+    expect(text).not.toMatch(/token|bearer|https?:\/\//i);
+    // יום צמיד פגום פוסל את הקובץ
+    const f = JSON.parse(text);
+    expect(() => parseBackup(JSON.stringify({ ...f, band: [{ steps: 5 }] }))).toThrow(/פגום/);
   });
 
   it('דוחה קובץ בסכימה 2 עם נתונים חדשים פגומים', () => {

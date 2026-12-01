@@ -1,0 +1,11 @@
+# 17. קישור חיבור לא תקין (כתובת שאינה https) נדחה ולא נשמר
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible: "קישור החיבור לא תקין"
+    timeout: 20000
+- assertNotVisible:
+    id: "com.ibfix.mesiba:id/pair_confirm"
+- takeScreenshot: 17d-pair-invalid
+- tapOn:
+    id: "com.ibfix.mesiba:id/pair_cancel"

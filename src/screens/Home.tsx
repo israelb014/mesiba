@@ -1,5 +1,5 @@
 import { Sparkline } from '../components/Chart';
-import { BarsIcon, BottleIcon, CupIcon, ForkIcon, HeartIcon, MedalIcon, PlusIcon } from '../components/Icons';
+import { BarsIcon, BottleIcon, CupIcon, ForkIcon, HeartIcon, MedalIcon, PlusIcon, PulseIcon } from '../components/Icons';
 import { MiniRing } from '../components/MiniRing';
 import { Ring } from '../components/Ring';
 import { Header } from '../components/ui';
@@ -10,7 +10,7 @@ import { SIDE_LABEL, WEEKDAYS } from '../lib/types';
 import { fmtLiters, waterOfDay } from '../lib/water';
 import { useStore } from '../store';
 
-export type HomeTarget = 'weight' | 'injections' | 'settings' | 'water' | 'food' | 'feel' | 'badges' | 'summary';
+export type HomeTarget = 'weight' | 'injections' | 'settings' | 'water' | 'food' | 'feel' | 'badges' | 'summary' | 'body';
 
 function daysText(n: number): string {
   if (n === 1) return 'יום אחד';
@@ -159,7 +159,7 @@ export function Home({
           </div>
         </section>
 
-        <nav className="tiles" aria-label="עוד">
+        <nav className="tiles five" aria-label="עוד">
           <button id="tile-food" className="card tile" onClick={() => open('food')}>
             <ForkIcon size={24} />
             <span>אוכל</span>
@@ -175,6 +175,10 @@ export function Home({
           <button id="tile-summary" className="card tile" onClick={() => open('summary')}>
             <BarsIcon size={24} />
             <span>סיכומים</span>
+          </button>
+          <button id="tile-body" className="card tile" onClick={() => open('body')}>
+            <PulseIcon size={24} />
+            <span>הגוף שלי</span>
           </button>
         </nav>
       </main>

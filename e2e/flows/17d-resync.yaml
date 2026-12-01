@@ -1,0 +1,36 @@
+# 17. סנכרון חוזר: "סנכרן עכשיו" מביא את העדכון מהשרת
+appId: com.ibfix.mesiba
+---
+- runFlow: settings.yaml
+- scrollUntilVisible:
+    element:
+      id: "band-sync"
+    direction: DOWN
+    visibilityPercentage: 100
+- assertVisible:
+    id: "band-state"
+    text: "מחובר"
+- assertVisible: "06.12.26 .*"
+- takeScreenshot: 17i-settings-band-connected
+- tapOn:
+    id: "band-sync"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 200
+# ההודעה "הצמיד סונכרן" קצרה; מה שנבדק הוא שהנתון החדש הגיע
+- extendedWaitUntil:
+    visible: "סנכרן עכשיו"
+    timeout: 30000
+- runFlow: home.yaml
+- runFlow:
+    file: tile.yaml
+    env:
+      TILE: "tile-body"
+- extendedWaitUntil:
+    visible: "9,321"
+    timeout: 20000
+- assertVisible: "עודכן לאחרונה: 06.12.26 10:30"
+- scrollUntilVisible:
+    element: "יוגה"
+    direction: DOWN
+- takeScreenshot: 17j-body-after-resync
+- runFlow: home.yaml

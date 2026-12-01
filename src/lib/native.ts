@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import type { BandStatus, SyncResult } from './band';
 
 interface MesibaPlugin {
   isIgnoringBattery(): Promise<{ value: boolean }>;
@@ -11,6 +12,11 @@ interface MesibaPlugin {
   shareImage(o: { name: string; base64: string; text: string }): Promise<void>;
   scanBarcode(): Promise<{ code: string | null; denied?: boolean }>;
   pinWidget(o: { size: 'small' | 'medium' }): Promise<{ supported: boolean }>;
+  bandStatus(): Promise<BandStatus>;
+  bandSync(): Promise<BandStatus & { result: SyncResult; bodies: string[] }>;
+  bandDisconnect(): Promise<void>;
+  shareText(o: { text: string; title: string }): Promise<void>;
+  addListener(event: 'bandChanged', cb: () => void): Promise<PluginListenerHandle>;
   addListener(event: 'downloadProgress', cb: (e: { percent: number }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'pendingWater', cb: () => void): Promise<PluginListenerHandle>;
   addListener(event: 'route', cb: (e: { route: string }) => void): Promise<PluginListenerHandle>;
@@ -150,4 +156,49 @@ export async function pinWidget(size: 'small' | 'medium'): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/* ---------- צמיד ---------- */
+
+const NO_BAND: BandStatus = { state: 'none', host: null, lastSyncAt: null };
+
+export async function bandStatus(): Promise<BandStatus> {
+  if (!isNative) return NO_BAND;
+  try {
+    const r = await Mesiba.bandStatus();
+    return { state: r.state ?? 'none', host: r.host ?? null, lastSyncAt: r.lastSyncAt ?? null };
+  } catch {
+    return NO_BAND;
+  }
+}
+
+/** מריץ סנכרון בצד הנייטיב ומחזיר את גופי התשובות (כולל מה שנאסף ברקע). האסימון לא עובר דרך כאן. */
+export async function bandSync(): Promise<BandStatus & { result: SyncResult; bodies: string[] }> {
+  if (!isNative) return { ...NO_BAND, result: 'none', bodies: [] };
+  try {
+    const r = await Mesiba.bandSync();
+    return { state: r.state ?? 'none', host: r.host ?? null, lastSyncAt: r.lastSyncAt ?? null, result: r.result ?? 'none', bodies: r.bodies ?? [] };
+  } catch {
+    return { ...(await bandStatus()), result: 'network', bodies: [] };
+  }
+}
+
+export async function bandDisconnect(): Promise<void> {
+  if (isNative) await Mesiba.bandDisconnect();
+}
+
+export function onBandChanged(cb: () => void): void {
+  if (isNative) void Mesiba.addListener('bandChanged', cb);
+}
+
+/** משתף טקסט דרך חלון השיתוף של אנדרואיד */
+export async function shareText(text: string, title: string): Promise<void> {
+  if (isNative) {
+    await Mesiba.shareText({ text, title });
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  a.download = `${title}.txt`;
+  a.click();
 }

@@ -12,6 +12,7 @@ appId: com.ibfix.mesiba
 - takeScreenshot: 11a-home-new
 - tapOn:
     id: "home-bottle"
+    retryTapIfNoChange: false
 - extendedWaitUntil:
     visible:
       id: "new-badges"
@@ -25,6 +26,7 @@ appId: com.ibfix.mesiba
     timeout: 15000
 - tapOn:
     id: "home-cup"
+    retryTapIfNoChange: false
 - extendedWaitUntil:
     visible: "0.9 / 2.0 ליטר"
     timeout: 15000

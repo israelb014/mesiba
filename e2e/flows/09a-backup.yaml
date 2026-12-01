@@ -30,11 +30,7 @@ appId: com.ibfix.mesiba
 - extendedWaitUntil:
     visible: ".*צד ימין.*"
     timeout: 15000
-- tapOn:
-    id: "btn-gear"
-- extendedWaitUntil:
-    visible: "הגדרות"
-    timeout: 15000
+- runFlow: settings.yaml
 - scrollUntilVisible:
     element: "עוד לא נעשה גיבוי"
     direction: DOWN

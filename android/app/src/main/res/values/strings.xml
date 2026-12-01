@@ -14,4 +14,5 @@
     <string name="scan_title">סריקת ברקוד</string>
     <string name="scan_hint">מכוונים את הברקוד למסגרת</string>
     <string name="scan_close">סגירה</string>
+    <string name="pair_title">חיבור לצמיד</string>
 </resources>

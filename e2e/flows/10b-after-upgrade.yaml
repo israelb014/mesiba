@@ -22,13 +22,10 @@ appId: com.ibfix.mesiba
 - takeScreenshot: 10d-weight-after-upgrade
 - tapOn:
     id: "btn-back"
-- tapOn:
-    id: "btn-gear"
-- extendedWaitUntil:
-    visible: "הגדרות"
-    timeout: 15000
+- runFlow: settings.yaml
 - scrollUntilVisible:
     element: "גרסה נוכחית"
     direction: DOWN
+    timeout: 90000
 - assertVisible: ".*${VERSION}.*"
 - takeScreenshot: 10e-settings-version

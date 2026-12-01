@@ -1,0 +1,43 @@
+# 17. השרת מחזיר 401: המצב עובר ל"מנותק", והנתונים שכבר סונכרנו נשארים
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible:
+      id: "sum-export|home-inject|btn-back"
+    timeout: 30000
+- tapOn:
+    id: "btn-back"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 15000
+- runFlow: settings.yaml
+- scrollUntilVisible:
+    element:
+      id: "band-sync"
+    direction: DOWN
+    visibilityPercentage: 100
+- tapOn:
+    id: "band-sync"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: "band-state"
+      text: "מנותק"
+    timeout: 30000
+- assertVisible: "החיבור בוטל בצד השרת.*"
+- assertNotVisible:
+    id: "band-sync"
+- takeScreenshot: 17p-settings-band-revoked
+- runFlow: home.yaml
+- runFlow:
+    file: tile.yaml
+    env:
+      TILE: "tile-body"
+- extendedWaitUntil:
+    visible: "9,321"
+    timeout: 15000
+- assertVisible: ".*לא מחובר"
+- takeScreenshot: 17q-body-data-kept-after-revoke
+- runFlow: home.yaml
