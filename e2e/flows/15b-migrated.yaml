@@ -35,11 +35,7 @@ appId: com.ibfix.mesiba
 - assertVisible: "שמאל"
 - tapOn:
     id: "btn-back"
-- tapOn:
-    id: "btn-gear"
-- extendedWaitUntil:
-    visible: "הגדרות"
-    timeout: 15000
+- runFlow: settings.yaml
 - scrollUntilVisible:
     element:
       id: "set-water-goal"

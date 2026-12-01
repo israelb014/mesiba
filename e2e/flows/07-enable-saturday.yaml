@@ -3,11 +3,7 @@ appId: com.ibfix.mesiba
 ---
 - assertVisible: ".*יום שבת.*"
 - takeScreenshot: 07a-home-saturday-injection
-- tapOn:
-    id: "btn-gear"
-- extendedWaitUntil:
-    visible: "הגדרות"
-    timeout: 15000
+- runFlow: settings.yaml
 - takeScreenshot: 07b-settings-top
 - scrollUntilVisible:
     element:

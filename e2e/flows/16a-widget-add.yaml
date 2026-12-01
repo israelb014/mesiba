@@ -2,11 +2,7 @@
 appId: com.ibfix.mesiba
 ---
 - runFlow: start.yaml
-- tapOn:
-    id: "btn-gear"
-- extendedWaitUntil:
-    visible: "הגדרות"
-    timeout: 15000
+- runFlow: settings.yaml
 - scrollUntilVisible:
     element:
       id: ${BTN}

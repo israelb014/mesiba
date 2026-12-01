@@ -1,11 +1,7 @@
 # 17. סנכרון חוזר: "סנכרן עכשיו" מביא את העדכון מהשרת
 appId: com.ibfix.mesiba
 ---
-- tapOn:
-    id: "btn-gear"
-- extendedWaitUntil:
-    visible: "הגדרות"
-    timeout: 15000
+- runFlow: settings.yaml
 - scrollUntilVisible:
     element:
       id: "band-sync"

@@ -55,7 +55,7 @@ export function App() {
     window.setTimeout(() => setToastText((c) => (c === t ? null : c)), 4000);
   }, []);
   const push = (s: Screen) => setStack((st) => (st[st.length - 1] === s ? st : [...st, s]));
-  const pop = useCallback(() => setStack((st) => (console.log('[diag] pop', st.join('>')), st.length > 1 ? st.slice(0, -1) : st)), []);
+  const pop = useCallback(() => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st)), []);
 
   // כפתור "הזרקתי" מההתראה פותח ישר את חלון האישור
   const pendingInject = useRef(false);

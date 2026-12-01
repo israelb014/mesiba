@@ -1,0 +1,23 @@
+# פותח את מסך ההגדרות מהבית ומוודא שהוא באמת נפתח
+appId: com.ibfix.mesiba
+---
+- tapOn:
+    id: "btn-gear"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: "set-inj-weekday"
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "set-inj-weekday"
+    commands:
+      - tapOn:
+          id: "btn-gear"
+          retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: "set-inj-weekday"
+    timeout: 20000

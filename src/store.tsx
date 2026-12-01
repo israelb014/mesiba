@@ -134,7 +134,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const busy = useRef<Promise<unknown>>(Promise.resolve());
 
   const refreshNow = useCallback(async (clearDelivered = false) => {
-    console.log('[diag] refresh start');
     // שתייה שנרשמה מהתראה או מהווידג'ט נכנסת למסד
     const pending = await drainPendingDrinks();
     for (const p of pending) await db.putRow('drinks', { at: p.at, ml: p.ml, kind: p.kind } as Drink);
@@ -153,7 +152,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const badges = { ...meta.badges };
         for (const id of fresh) badges[id] = now.getTime();
         meta = { ...meta, badges };
-        console.log('[diag] badges awarded', fresh.join(','), 'had', Object.keys(meta.badges).join(','));
         setNewBadges((cur) => [...cur, ...fresh.filter((id) => !cur.includes(id))]);
       }
       if (meta !== d.meta) {
@@ -368,7 +366,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await refresh();
       },
       clearNewBadges() {
-        console.log('[diag] clearNewBadges');
         setNewBadges([]);
       },
       syncBand,

@@ -30,11 +30,7 @@ appId: com.ibfix.mesiba
 - takeScreenshot: 18c-body-empty-after-upgrade
 - tapOn:
     id: "btn-back"
-- tapOn:
-    id: "btn-gear"
-- extendedWaitUntil:
-    visible: "הגדרות"
-    timeout: 15000
+- runFlow: settings.yaml
 - scrollUntilVisible:
     element: "גרסה נוכחית"
     direction: DOWN

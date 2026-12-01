@@ -8,7 +8,6 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: '#1A0F1F',
   },
-  loggingBehavior: 'production',
   plugins: {
     SystemBars: {
       style: 'DARK',

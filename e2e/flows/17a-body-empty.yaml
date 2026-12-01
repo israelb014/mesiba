@@ -21,11 +21,7 @@ appId: com.ibfix.mesiba
 - assertVisible: "מתחברים מתוך אפליקציית צמיד הזהב.*"
 - takeScreenshot: 17b-body-not-connected
 - runFlow: home.yaml
-- tapOn:
-    id: "btn-gear"
-- extendedWaitUntil:
-    visible: "הגדרות"
-    timeout: 15000
+- runFlow: settings.yaml
 - scrollUntilVisible:
     element:
       id: "band-how"

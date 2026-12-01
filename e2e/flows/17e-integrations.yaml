@@ -1,20 +1,28 @@
 # 17. שילוב: סיכום יומי עם שורות הצמיד, דפוסים מורחבים, וייצוא לניתוח
 appId: com.ibfix.mesiba
 ---
-- tapOn:
-    id: "home-inject"
-- extendedWaitUntil:
-    visible:
-      id: "sheet-save"
-    timeout: 15000
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: "home-inject"
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible:
+            id: "sheet-save"
+          timeout: 12000
 - tapOn:
     id: "sheet-save"
 - runFlow: badge.yaml
-- tapOn:
-    id: "home-feel-invite"
-- extendedWaitUntil:
-    visible: "בחילה"
-    timeout: 15000
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: "home-feel-invite"
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "בחילה"
+          timeout: 12000
 - tapOn: "בחילה"
 - tapOn:
     id: "sheet-save"

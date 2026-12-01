@@ -9,7 +9,7 @@ VERSION="$3"
 PREV_APK="$(realpath "${4:-$2}")"   # 1.0.2, לבדיקת ה-migration
 V110_APK="$(realpath "${5:-$2}")"   # 1.1.0, לבדיקת השדרוג ל-1.2.0
 BAND_TOKEN="e2e-token-not-a-real-one"
-BAND_BASE="https://10.0.2.2:8443"
+BAND_BASE="https://127.0.0.1:8443"
 PKG=com.ibfix.mesiba
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 MOCK="$ROOT/mock"
@@ -474,17 +474,10 @@ s16_widget() {
 # ---------- צמיד (מול שרת הדמה המקומי) ----------
 mock_mode() { echo "$1" > "$MOCK/state/mode"; }
 mock_log() { cat "$MOCK/state/requests.log"; }
-net_on() {
-  adb shell cmd connectivity airplane-mode disable > /dev/null
-  local t=0
-  until adb shell dumpsys connectivity 2> /dev/null | tr -d '\r' | gq "NetworkAgentInfo.*CONNECTED"; do
-    sleep 3; t=$((t + 3))
-    [ "$t" -lt 90 ] || { fail "the emulator network did not come up"; return 1; }
-  done
-  sleep 8
-  echo "network on (after ${t}s)"
-}
-net_off() { adb shell cmd connectivity airplane-mode enable > /dev/null; sleep 3; }
+# האמולטור נשאר במצב טיסה (אחרת האפליקציות של המערכת מתעוררות ומאטות הכול);
+# שרת הדמה נגיש דרך adb reverse על 127.0.0.1, ו"בלי רשת" = ביטול ההפניה.
+mock_on() { adb reverse tcp:8443 tcp:8443 > /dev/null; echo "mock server reachable on the device at 127.0.0.1:8443"; }
+mock_off() { adb reverse --remove tcp:8443 > /dev/null 2>&1 || true; }
 pair_intent() { # pair_intent <token> <base>
   adb shell am start -n $PKG/.PairActivity -a com.ibfix.mesiba.PAIR --es token "$1" --es base "$2" > /dev/null
   sleep 2
@@ -495,12 +488,12 @@ s17_band() {
   bash "$MOCK/trust-ca.sh"
   mock_mode v1; : > "$MOCK/state/requests.log"
   fresh; set_clock "2026-12-06 10:00:00"
-  net_on
+  mock_on
   onboard 82 "ראשון"
   flow 17a-body-empty
 
   log "17b. pairing through the intent"
-  pair_intent "$BAND_TOKEN" "http://10.0.2.2:8443"       # לא https: נדחה
+  pair_intent "$BAND_TOKEN" "http://127.0.0.1:8443"       # לא https: נדחה
   flow 17b-pair-invalid
   pair_intent "$BAND_TOKEN" "$BAND_BASE"
   flow 17c-pair                                           # אישור, סנכרון ראשון, "הגוף שלי"
@@ -529,7 +522,7 @@ s17_band() {
   mock_mode v2
   pair_intent "$BAND_TOKEN" "$BAND_BASE"
   flow 17g-repair
-  net_off
+  mock_off
   flow 17h-offline
 }
 
@@ -600,9 +593,8 @@ want 14 && run "14. daily, weekly and monthly summaries" s14_summaries
 want 15 && run "15. migration from 1.0.2 with data" s15_migration
 want 16 && run "16. home screen widget" s16_widget
 want 18 && run "18. upgrade from 1.1.0 with data" s18_upgrade_110
-# אחרון לפני האתחול: התרחיש הזה מדליק את הרשת, וזה מעיר את האפליקציות של האמולטור עצמו
 want 17 && run "17. band: pairing, sync, body screen, 401, offline" s17_band
-net_off
+mock_off
 want 8 && run "8. alarms survive reboot" s08_reboot
 
 log "SUMMARY"

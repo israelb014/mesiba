@@ -1,8 +1,7 @@
 # 17. בלי רשת: סנכרון נכשל בשקט, הנתונים נשארים, והאפליקציה ממשיכה לעבוד
 appId: com.ibfix.mesiba
 ---
-- tapOn:
-    id: "btn-gear"
+- runFlow: settings.yaml
 - scrollUntilVisible:
     element:
       id: "band-sync"

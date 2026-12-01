@@ -4,7 +4,7 @@ appId: com.ibfix.mesiba
 - extendedWaitUntil:
     visible: "לחבר את הצמיד\\?"
     timeout: 20000
-- assertVisible: "10.0.2.2"
+- assertVisible: "127.0.0.1"
 - assertNotVisible: ".*e2e-token.*"
 - takeScreenshot: 17e-pair-confirm
 - tapOn:
