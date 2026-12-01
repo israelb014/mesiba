@@ -38,8 +38,8 @@ jobs:
         run: bash e2e/plan.sh >> "$GITHUB_OUTPUT"
 
   build:
-    needs: plan
-    if: needs.plan.outputs.run == 'true'
+    # אותו תנאי כמו ב-e2e/plan.sh, כדי שהבנייה לא תחכה ל-plan
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, 'E2E:')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.ver.outputs.version }}
@@ -95,6 +95,7 @@ jobs:
 
   e2e:
     needs: [plan, build]
+    if: needs.plan.outputs.run == 'true'
     name: e2e (${{ matrix.group.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -102,8 +103,6 @@ jobs:
       fail-fast: false
       matrix:
         group: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    env:
-      AVD_OPTIONS: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none -timezone Asia/Jerusalem
     steps:
       - uses: actions/checkout@v4
 
@@ -140,31 +139,12 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # תמונת האמולטור (AVD עם snapshot אחרי עלייה) נשמרת במטמון. המטמון שנוצר על main זמין לכל ה-PRs.
-      - name: Emulator image cache
-        id: avd
+      # תמונת המערכת של האמולטור נשמרת במטמון במקום לרדת בכל ריצה. המטמון שנוצר על main זמין לכל ה-PRs.
+      - name: Emulator system image cache
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-34-google_apis-x86_64-pixel_6-v1
-
-      - name: Create the emulator image (cache miss only)
-        if: steps.avd.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          cores: 4
-          ram-size: 4096M
-          disk-size: 6000M
-          force-avd-creation: false
-          disable-animations: true
-          emulator-options: ${{ env.AVD_OPTIONS }}
-          script: echo "emulator image created"
+          path: /usr/local/lib/android/sdk/system-images/android-34/google_apis/x86_64
+          key: sysimg-34-google_apis-x86_64-v1
 
       - name: End-to-end tests on the emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -178,9 +158,8 @@ jobs:
           cores: 4
           ram-size: 4096M
           disk-size: 6000M
-          force-avd-creation: false
           disable-animations: true
-          emulator-options: -no-snapshot-save ${{ env.AVD_OPTIONS }}
+          emulator-options: -no-snapshot-save -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none -timezone Asia/Jerusalem
           script: bash e2e/run.sh mesiba.apk mesiba-1.0.0.apk ${{ needs.build.outputs.version }} mesiba-1.0.2.apk mesiba-1.1.0.apk
 
       - uses: actions/upload-artifact@v4
