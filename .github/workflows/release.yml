@@ -2,7 +2,7 @@ name: Build, test, release
 
 on:
   push:
-    branches: [main, ccr-8286ae06-i6d9pm]
+    branches: [main]
   pull_request:
     branches: [main]
 
