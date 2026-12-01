@@ -49,6 +49,6 @@ npx cap sync android
 
 ## גרסאות
 
-כל push ל-`main` בונה APK חתום ומפרסם Release עם התג `vX.Y.Z` לפי `version` ב-`package.json`. כדי להוציא עדכון מעלים את מספר הגרסה ב-`package.json`.
+כל push ל-`main` בונה APK חתום ומפרסם Release עם התג `vX.Y.Z` לפי `version` ב-`package.json`. כדי להוציא עדכון מעלים את מספר הגרסה ב-`package.json`. מיזוג בלי העלאת גרסה לא מחליף Release קיים.
 
 ה-keystore (`android/keystore/mesiba-release.jks`) שמור בריפו בכוונה, כי זו אפליקציה אישית בהתקנה ידנית. **אסור להחליף אותו** — אחרת עדכונים לא יותקנו מעל גרסה קיימת.
