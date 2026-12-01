@@ -26,7 +26,7 @@ export function InjectionsScreen({
       <main className="page">
         <section className="card pen">
           <span className="pen-title">מנות שנותרו בעט</span>
-          <div className="pen-dots" aria-label={`${s.dosesLeft} מתוך ${s.dosesPerPen}`}>
+          <div id="pen-left" className="pen-dots" role="img" aria-label={`נותרו ${s.dosesLeft} מתוך ${s.dosesPerPen}`}>
             {dots.map((full, i) => (
               <i key={i} className={full ? 'full' : ''} />
             ))}
@@ -45,10 +45,10 @@ export function InjectionsScreen({
               </span>
               <span className="item-main">{i.doseMg}</span>
               <span className="item-side">{SIDE_LABEL[i.side]}</span>
-              <button className="item-btn gold" onClick={() => onEdit(i)} aria-label="עריכה">
+              <button id="inj-edit" className="item-btn gold" onClick={() => onEdit(i)} aria-label="עריכה">
                 <PencilIcon size={19} />
               </button>
-              <button className="item-btn" onClick={() => setDel(i)} aria-label="מחיקה">
+              <button id="inj-del" className="item-btn" onClick={() => setDel(i)} aria-label="מחיקה">
                 <TrashIcon size={19} />
               </button>
             </li>

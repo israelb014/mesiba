@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BatteryIcon, BellIcon, CheckIcon, DiscoIcon } from '../components/Icons';
 import { NumberValue, PickerValue, SelectValue } from '../components/ui';
 import { dayKey, fmtDate } from '../lib/dates';
@@ -16,6 +16,13 @@ export function Onboarding() {
   const [notif, setNotif] = useState(false);
   const [battery, setBattery] = useState(false);
   const today = dayKey(new Date());
+
+  // חלון הסוללה של המערכת נפתח מעל האפליקציה, אז בודקים שוב עד שההרשאה ניתנה
+  useEffect(() => {
+    if (step !== 2 || battery || !isNative) return;
+    const id = window.setInterval(async () => setBattery(await isIgnoringBattery()), 1000);
+    return () => window.clearInterval(id);
+  }, [step, battery]);
 
   const next = async () => {
     setStep(2);
@@ -37,7 +44,7 @@ export function Onboarding() {
               <span>משקל התחלה</span>
             </div>
             <div className="row-v">
-              <NumberValue label="משקל התחלה" value={startKg} decimals={1} min={20} max={400} nullable placeholder="00.0" onChange={setStartKg} />
+              <NumberValue id="onb-weight" label="משקל התחלה" value={startKg} decimals={1} min={20} max={400} nullable placeholder="00.0" onChange={setStartKg} />
               <em>ק"ג</em>
             </div>
           </div>
@@ -46,7 +53,7 @@ export function Onboarding() {
               <span>יום זריקה</span>
             </div>
             <div className="row-v">
-              <SelectValue label="יום זריקה" value={weekday} options={WEEKDAYS.map((l, v) => ({ v, l }))} onChange={setWeekday} />
+              <SelectValue id="onb-weekday" label="יום זריקה" value={weekday} options={WEEKDAYS.map((l, v) => ({ v, l }))} onChange={setWeekday} />
             </div>
           </div>
           <div className="row">
@@ -56,6 +63,7 @@ export function Onboarding() {
             </div>
             <div className="row-v">
               <PickerValue
+                id="onb-last"
                 type="date"
                 label="תאריך הזריקה האחרונה"
                 value={last ?? ''}
@@ -67,7 +75,7 @@ export function Onboarding() {
           </div>
         </div>
         <div className="onb-foot">
-          <button className="btn btn-grad btn-xl" onClick={next}>
+          <button id="onb-next" className="btn btn-grad btn-xl" onClick={next}>
             המשך
           </button>
         </div>
@@ -92,11 +100,11 @@ export function Onboarding() {
           <small>תזכורת זריקה, שקילה וגיבוי</small>
         </div>
         {notif ? (
-          <span className="perm-ok">
+          <span id="perm-notif-ok" className="perm-ok" role="img" aria-label="התראות מאושרות">
             <CheckIcon size={20} />
           </span>
         ) : (
-          <button className="link" onClick={async () => setNotif(await requestNotificationPermission())}>
+          <button id="perm-notif-btn" className="link" onClick={async () => setNotif(await requestNotificationPermission())}>
             אישור
           </button>
         )}
@@ -110,28 +118,17 @@ export function Onboarding() {
           <small>בחלון שייפתח בוחרים "אישור" / "ללא הגבלה"</small>
         </div>
         {battery ? (
-          <span className="perm-ok">
+          <span id="perm-battery-ok" className="perm-ok" role="img" aria-label="סוללה ללא הגבלה">
             <CheckIcon size={20} />
           </span>
         ) : (
-          <button
-            className="link"
-            onClick={async () => {
-              await requestIgnoreBattery();
-              const h = async () => {
-                if (document.visibilityState !== 'visible') return;
-                setBattery(await isIgnoringBattery());
-              };
-              document.addEventListener('visibilitychange', h);
-              setTimeout(h, 1500);
-            }}
-          >
+          <button id="perm-battery-btn" className="link" onClick={() => requestIgnoreBattery()}>
             פתיחה
           </button>
         )}
       </div>
       <div className="onb-foot">
-        <button className="btn btn-grad btn-xl" onClick={() => actions.finishOnboarding({ startKg, weekday, lastInjection: last })}>
+        <button id="onb-finish" className="btn btn-grad btn-xl" onClick={() => actions.finishOnboarding({ startKg, weekday, lastInjection: last })}>
           יאללה, מתחילות
         </button>
       </div>

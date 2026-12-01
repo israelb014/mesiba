@@ -76,7 +76,7 @@ export function WeightScreen({
         </div>
         <div className="list-head">
           <h2>שקילות</h2>
-          <button className="mini-add" onClick={onAdd} aria-label="שקילה חדשה">
+          <button id="weight-add" className="mini-add" onClick={onAdd} aria-label="שקילה חדשה">
             <PlusIcon size={20} />
           </button>
         </div>
@@ -94,10 +94,10 @@ export function WeightScreen({
                   <span className={`item-delta${d < -0.04 ? ' down' : ''}`}>
                     {Math.abs(d) >= 0.05 ? `${d > 0 ? '+' : '−'}${fmtKg(Math.abs(d))}` : ''}
                   </span>
-                  <button className="item-btn" onClick={() => onEdit(w)} aria-label="עריכה">
+                  <button id="weight-edit" className="item-btn" onClick={() => onEdit(w)} aria-label="עריכה">
                     <PencilIcon size={19} />
                   </button>
-                  <button className="item-btn" onClick={() => setDel(w)} aria-label="מחיקה">
+                  <button id="weight-del" className="item-btn" onClick={() => setDel(w)} aria-label="מחיקה">
                     <TrashIcon size={19} />
                   </button>
                 </li>

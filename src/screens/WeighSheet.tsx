@@ -40,15 +40,16 @@ export function WeighSheet({
       <div className="sheet-body weigh">
         <div className="weigh-row">
           <div className="steps">
-            <button onClick={() => bump(0.1)} aria-label="הוסף 0.1">
+            <button id="step-plus-01" onClick={() => bump(0.1)} aria-label="הוסף 0.1">
               <PlusIcon size={22} />
             </button>
             <small>0.1</small>
-            <button onClick={() => bump(-0.1)} aria-label="הפחת 0.1">
+            <button id="step-minus-01" onClick={() => bump(-0.1)} aria-label="הפחת 0.1">
               <MinusIcon size={22} />
             </button>
           </div>
           <input
+            id="weigh-num"
             className="weigh-num"
             aria-label="משקל בקילוגרם"
             inputMode="decimal"
@@ -58,11 +59,11 @@ export function WeighSheet({
             onBlur={() => valid && setText(fmtKg(clamp(value)))}
           />
           <div className="steps">
-            <button onClick={() => bump(1)} aria-label="הוסף 1">
+            <button id="step-plus-1" onClick={() => bump(1)} aria-label="הוסף 1">
               <PlusIcon size={22} />
             </button>
             <small>1</small>
-            <button onClick={() => bump(-1)} aria-label="הפחת 1">
+            <button id="step-minus-1" onClick={() => bump(-1)} aria-label="הפחת 1">
               <MinusIcon size={22} />
             </button>
           </div>
@@ -78,11 +79,11 @@ export function WeighSheet({
           )}
         </p>
         <div className="pill-row pill-center">
-          <PickerValue type="date" label="תאריך" value={date} max={today} display={dateLabel(date)} onChange={setDate} />
+          <PickerValue id="weigh-date" type="date" label="תאריך" value={date} max={today} display={dateLabel(date)} onChange={setDate} />
         </div>
       </div>
       <div className="sheet-foot">
-        <button className="btn btn-grad btn-xl" onClick={save} disabled={!valid || busy}>
+        <button id="sheet-save" className="btn btn-grad btn-xl" onClick={save} disabled={!valid || busy}>
           שמור
         </button>
       </div>

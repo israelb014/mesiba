@@ -1,0 +1,24 @@
+# 7. מוסיפים את שבת לימי השקילה, כדי שתהיה התראה שאמורה להיחסם
+appId: com.ibfix.mesiba
+---
+- assertVisible: ".*יום שבת.*"
+- takeScreenshot: 07a-home-saturday-injection
+- tapOn:
+    id: "btn-gear"
+- extendedWaitUntil:
+    visible: "הגדרות"
+    timeout: 15000
+- takeScreenshot: 07b-settings-top
+- scrollUntilVisible:
+    element:
+      id: "weigh-day-6"
+    direction: DOWN
+- tapOn:
+    id: "weigh-day-6"
+- takeScreenshot: 07c-settings-weigh-days
+- tapOn:
+    id: "btn-back"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 15000

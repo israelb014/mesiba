@@ -1,0 +1,26 @@
+# פתיחה ראשונה מקוצרת (ההרשאות ניתנו מראש ב-adb). משתנים: WEIGHT, WEEKDAY
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible:
+      id: "onb-next"
+    timeout: 90000
+- tapOn:
+    id: "onb-weight"
+- inputText: ${WEIGHT}
+- tapOn: "שלוש שאלות קצרות ומתחילות."
+- tapOn:
+    id: "onb-weekday"
+- tapOn: ${WEEKDAY}
+- tapOn:
+    id: "onb-next"
+- extendedWaitUntil:
+    visible:
+      id: "onb-finish"
+    timeout: 20000
+- tapOn:
+    id: "onb-finish"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 20000

@@ -1,15 +1,17 @@
-name: Release
+name: Build, test, release
 
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: release
-  cancel-in-progress: false
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   # אפליקציה אישית בהתקנה ידנית: ה-keystore והסיסמה שמורים בריפו בכוונה.
@@ -17,8 +19,10 @@ env:
   MESIBA_KEYSTORE_PASSWORD: xtPfc57uvyiNCqKQbqVv
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -63,12 +67,83 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk mesiba.apk
           "$BT/apksigner" verify --print-certs mesiba.apk
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: mesiba.apk
+          retention-days: 14
+
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+
+      - name: Download the 1.0.0 release (for the upgrade test)
+        run: curl -fsSL --retry 4 -o mesiba-1.0.0.apk https://github.com/${{ github.repository }}/releases/download/v1.0.0/mesiba.apk
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL --retry 4 "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: End-to-end tests on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          E2E_ONLY: ${{ vars.E2E_ONLY }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6000M
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none -timezone Asia/Jerusalem
+          script: bash e2e/run.sh mesiba.apk mesiba-1.0.0.apk ${{ needs.build.outputs.version }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: e2e/out
+          retention-days: 14
+
+  publish:
+    needs: [build, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ steps.ver.outputs.version }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.build.outputs.version }}
         run: |
-          NOTES="גרסה ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})"
+          NOTES="גרסה ${{ needs.build.outputs.version }} (build ${{ github.run_number }})"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" mesiba.apk --clobber
             gh release edit "$TAG" --notes "$NOTES" --latest

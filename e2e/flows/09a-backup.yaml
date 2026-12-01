@@ -1,0 +1,52 @@
+# 9. גיבוי: שקילה + זריקה, ואז "גבה עכשיו" דרך חלון השמירה של אנדרואיד
+appId: com.ibfix.mesiba
+---
+- tapOn:
+    id: "home-fab"
+- extendedWaitUntil:
+    visible:
+      id: "sheet-save"
+    timeout: 15000
+- repeat:
+    times: 5
+    commands:
+      - tapOn:
+          id: "step-minus-01"
+- tapOn:
+    id: "sheet-save"
+- extendedWaitUntil:
+    visible: "ירדת"
+    timeout: 15000
+- tapOn:
+    id: "home-inject"
+- extendedWaitUntil:
+    visible:
+      id: "sheet-save"
+    timeout: 15000
+- tapOn:
+    id: "sheet-save"
+- extendedWaitUntil:
+    visible: ".*צד ימין.*"
+    timeout: 15000
+- tapOn:
+    id: "btn-gear"
+- extendedWaitUntil:
+    visible: "הגדרות"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "עוד לא נעשה גיבוי"
+    direction: DOWN
+- takeScreenshot: 09a-settings-backup
+- tapOn:
+    id: "set-backup"
+- extendedWaitUntil:
+    visible:
+      id: "android:id/button1"
+    timeout: 30000
+- takeScreenshot: 09b-save-dialog
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible: "גיבוי אחרון:.*"
+    timeout: 30000
+- takeScreenshot: 09c-backup-saved

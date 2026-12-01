@@ -1,0 +1,23 @@
+# 5. לחיצה על כפתור "הזרקתי" בהתראה פותחת את חלון האישור
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible: "היום יום זריקה.*"
+    timeout: 20000
+- takeScreenshot: 05a-injection-notification
+- tapOn: "הזרקתי"
+- extendedWaitUntil:
+    visible:
+      id: "sheet-save"
+    timeout: 30000
+- assertVisible:
+    id: "side-left"
+    checked: true
+- takeScreenshot: 05b-confirm-sheet-from-notification
+# סוגרים בלי לסמן
+- tapOn:
+    id: "btn-close"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 15000

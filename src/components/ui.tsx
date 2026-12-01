@@ -17,7 +17,7 @@ export function Header({
     <header className="hdr">
       <div className="hdr-side hdr-start">
         {onGear && (
-          <button className="icon-btn" onClick={onGear} aria-label="הגדרות">
+          <button id="btn-gear" className="icon-btn" onClick={onGear} aria-label="הגדרות">
             <GearIcon size={26} />
           </button>
         )}
@@ -25,12 +25,12 @@ export function Header({
       <h1>{title}</h1>
       <div className="hdr-side hdr-end">
         {onBack && (
-          <button className="icon-btn" onClick={onBack} aria-label="חזרה">
+          <button id="btn-back" className="icon-btn" onClick={onBack} aria-label="חזרה">
             <BackIcon size={26} />
           </button>
         )}
         {onClose && (
-          <button className="icon-btn" onClick={onClose} aria-label="סגירה">
+          <button id="btn-close" className="icon-btn" onClick={onClose} aria-label="סגירה">
             <CloseIcon size={26} />
           </button>
         )}
@@ -75,11 +75,11 @@ export function Dialog({
         {text && <p>{text}</p>}
         {children}
         <div className="dlg-btns">
-          <button className={`btn ${danger ? 'btn-danger' : 'btn-grad'}`} onClick={onConfirm}>
+          <button id="dlg-confirm" className={`btn ${danger ? 'btn-danger' : 'btn-grad'}`} onClick={onConfirm}>
             {confirm}
           </button>
           {cancel && (
-            <button className="btn btn-ghost" onClick={onCancel}>
+            <button id="dlg-cancel" className="btn btn-ghost" onClick={onCancel}>
               {cancel}
             </button>
           )}
@@ -89,13 +89,14 @@ export function Dialog({
   );
 }
 
-export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Toggle({ on, onChange, label, id }: { on: boolean; onChange: (v: boolean) => void; label: string; id?: string }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       aria-label={label}
+      id={id}
       className={`tgl${on ? ' on' : ''}`}
       onClick={() => onChange(!on)}
     >
@@ -113,7 +114,9 @@ export function PickerValue({
   max,
   className = '',
   label,
+  id,
 }: {
+  id?: string;
   type: 'date' | 'time';
   value: string;
   display: string;
@@ -126,6 +129,7 @@ export function PickerValue({
     <span className={`pick ${className}`}>
       <span>{display}</span>
       <input
+        id={id}
         type={type}
         value={value}
         max={max}
@@ -150,7 +154,9 @@ export function SelectValue<T extends string | number>({
   options,
   onChange,
   label,
+  id,
 }: {
+  id?: string;
   value: T;
   options: { v: T; l: string }[];
   onChange: (v: T) => void;
@@ -161,6 +167,7 @@ export function SelectValue<T extends string | number>({
     <span className="pick">
       <span>{cur?.l ?? ''}</span>
       <select
+        id={id}
         aria-label={label}
         value={String(value)}
         onChange={(e) => {
@@ -188,7 +195,9 @@ export function NumberValue({
   nullable,
   placeholder = '—',
   label,
+  id,
 }: {
+  id?: string;
   value: number | null;
   onChange: (v: number | null) => void;
   decimals?: number;
@@ -215,6 +224,7 @@ export function NumberValue({
   };
   return (
     <input
+      id={id}
       className="num-in"
       aria-label={label}
       inputMode={decimals ? 'decimal' : 'numeric'}

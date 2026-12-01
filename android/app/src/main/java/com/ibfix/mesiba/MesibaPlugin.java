@@ -1,16 +1,18 @@
 package com.ibfix.mesiba;
 
-import android.content.ClipData;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.PowerManager;
 import android.provider.Settings;
+import androidx.activity.result.ActivityResult;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -20,7 +22,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
-/** גשר קטן לפעולות מערכת: סוללה, שיתוף קובץ גיבוי והתקנת עדכון. */
+/** גשר קטן לפעולות מערכת: סוללה, שמירת קובץ גיבוי והתקנת עדכון. */
 @CapacitorPlugin(name = "Mesiba")
 public class MesibaPlugin extends Plugin {
 
@@ -54,33 +56,37 @@ public class MesibaPlugin extends Plugin {
         call.resolve();
     }
 
+    /** פותח את חלון "שמירה בשם" של אנדרואיד וכותב את הקובץ למקום שנבחר. */
     @PluginMethod
-    public void shareFile(PluginCall call) {
-        String name = call.getString("name", "mesiba-backup.json");
-        String content = call.getString("content", "");
-        String mime = call.getString("mime", "application/json");
+    public void saveFile(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(call.getString("mime", "application/json"));
+        intent.putExtra(Intent.EXTRA_TITLE, call.getString("name", "mesiba-backup.json"));
         try {
-            File dir = new File(getContext().getCacheDir(), "backups");
-            dir.mkdirs();
-            File[] old = dir.listFiles();
-            if (old != null) for (File f : old) f.delete();
-            File file = new File(dir, new File(name).getName());
-            try (OutputStream out = new FileOutputStream(file)) {
-                out.write(content.getBytes(StandardCharsets.UTF_8));
-            }
-            Uri uri = FileProvider.getUriForFile(getContext(), authority(), file);
-            Intent send = new Intent(Intent.ACTION_SEND);
-            send.setType(mime);
-            send.putExtra(Intent.EXTRA_STREAM, uri);
-            send.putExtra(Intent.EXTRA_SUBJECT, file.getName());
-            send.setClipData(ClipData.newRawUri(file.getName(), uri));
-            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            Intent chooser = Intent.createChooser(send, file.getName());
-            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            getActivity().startActivity(chooser);
-            call.resolve();
+            startActivityForResult(call, intent, "saveFileResult");
         } catch (Exception e) {
-            call.reject("שיתוף הקובץ נכשל", e);
+            call.reject("לא ניתן לפתוח את חלון השמירה", e);
+        }
+    }
+
+    @ActivityCallback
+    private void saveFileResult(PluginCall call, ActivityResult result) {
+        JSObject ret = new JSObject();
+        Intent data = result.getData();
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) {
+            ret.put("saved", false);
+            call.resolve(ret);
+            return;
+        }
+        try (OutputStream out = getContext().getContentResolver().openOutputStream(data.getData(), "wt")) {
+            if (out == null) throw new Exception("no stream");
+            out.write(call.getString("content", "").getBytes(StandardCharsets.UTF_8));
+            ret.put("saved", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("שמירת הקובץ נכשלה", e);
         }
     }
 

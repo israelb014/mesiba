@@ -43,6 +43,7 @@ export function InjectSheet({
           {(['right', 'left'] as Side[]).map((v) => (
             <button
               key={v}
+              id={`side-${v}`}
               role="radio"
               aria-checked={side === v}
               className={side === v ? 'on' : ''}
@@ -55,6 +56,7 @@ export function InjectSheet({
         <div className="pill-row">
           <span className="pill-l">מינון</span>
           <SelectValue
+            id="inject-dose"
             label="מינון"
             value={dose}
             options={DOSES.map((d) => ({ v: d, l: `${d} מ"ג` }))}
@@ -63,6 +65,7 @@ export function InjectSheet({
         </div>
         <div className="pill-row">
           <PickerValue
+            id="inject-date"
             type="date"
             label="תאריך"
             value={date}
@@ -70,11 +73,11 @@ export function InjectSheet({
             display={dateLabel(date)}
             onChange={setDate}
           />
-          <PickerValue type="time" label="שעה" value={time} display={time} onChange={setTime} />
+          <PickerValue id="inject-time" type="time" label="שעה" value={time} display={time} onChange={setTime} />
         </div>
       </div>
       <div className="sheet-foot">
-        <button className="btn btn-grad btn-xl" onClick={save} disabled={busy}>
+        <button id="sheet-save" className="btn btn-grad btn-xl" onClick={save} disabled={busy}>
           שמור
         </button>
       </div>
