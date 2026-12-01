@@ -16,7 +16,9 @@ appId: com.ibfix.mesiba
 - assertVisible: "עודכן לאחרונה: 06.12.26 07:00"
 - assertVisible: "7 שע' 15 ד'"
 - assertVisible: "ציון 82"
-- assertVisible: "58"
+- assertVisible: "דופק ממוצע"
+- assertVisible: "71"
+- assertVisible: "מנוחה 58"
 - assertVisible: "טובה"
 - assertVisible: "2,010"
 - takeScreenshot: 17f-body-today
@@ -36,7 +38,7 @@ appId: com.ibfix.mesiba
     visible: "גרף צעדים: 30 ימים"
     timeout: 15000
 - scrollUntilVisible:
-    element: "גרף דופק מנוחה: 30 ימים"
+    element: "גרף דופק ממוצע: 30 ימים"
     direction: DOWN
 - takeScreenshot: 17h-body-charts-30
 - tapOn:

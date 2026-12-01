@@ -34,7 +34,8 @@ def day(d, i, version):
             "score": 70 + i % 25,
         },
         "recharge": {"status": ["ok", "good", "compromised", "very_good"][i % 4], "ans": round(-1 + (i % 5) * 0.6, 1)},
-        "hr": {"resting": 56 + i % 6, "avg": 70 + i % 8, "min": 47 + i % 4, "max": 130 + i % 30},
+        # דופק מנוחה חסר ברוב הימים, כמו בנתונים האמיתיים
+        "hr": {"resting": 56 + i % 6 if i % 5 == 0 else None, "avg": 70 + i % 8, "min": 47 + i % 4, "max": 130 + i % 30},
         "workouts": [],
     }
     if i % 9 == 4:  # יום עם שדות חסרים, כמו בחיים

@@ -9,7 +9,10 @@ import { useStore } from '../store';
 
 export const HOW_TO_CONNECT = 'מתחברים מתוך אפליקציית צמיד הזהב: הגדרות ← חיבור למסיבה בתחת שלי';
 
-/** "הגוף שלי": נתוני הצמיד. תצוגה בלבד — בלי יעדים, בלי רצפים ובלי הערות. */
+/**
+ * "הגוף שלי": נתוני הצמיד. תצוגה בלבד — בלי יעדים, בלי רצפים ובלי הערות.
+ * הדופק המוצג הוא הממוצע היומי; דופק מנוחה חסר ברוב הימים ומופיע רק כמספר נוסף כשהוא קיים.
+ */
 export function BodyScreen({ onBack }: { onBack: () => void }) {
   const { data, band } = useStore();
   const [span, setSpan] = useState<7 | 30>(7);
@@ -74,10 +77,10 @@ export function BodyScreen({ onBack }: { onBack: () => void }) {
           </div>
           <div className="card body-card" id="body-hr">
             <span>
-              <PulseIcon size={18} /> דופק מנוחה
+              <PulseIcon size={18} /> דופק ממוצע
             </span>
-            <strong>{b?.hr?.resting != null ? b.hr.resting : '—'}</strong>
-            <small>{b?.hr?.avg != null ? `ממוצע ${b.hr.avg}` : ' '}</small>
+            <strong>{b?.hr?.avg != null ? b.hr.avg : '—'}</strong>
+            <small>{b?.hr?.resting != null ? `מנוחה ${b.hr.resting}` : ' '}</small>
           </div>
           <div className="card body-card" id="body-recharge">
             <span>
@@ -130,8 +133,8 @@ export function BodyScreen({ onBack }: { onBack: () => void }) {
           <Bars values={days.map((k) => (of(k)?.sleep ? Math.round((of(k)!.sleep!.minutes / 60) * 10) / 10 : null))} labels={labels} label={`גרף שעות שינה: ${span} ימים`} />
         </section>
         <section className="card bars-card" key={`h${span}`}>
-          <h3>דופק מנוחה</h3>
-          <Line values={days.map((k) => of(k)?.hr?.resting ?? null)} labels={labels} label={`גרף דופק מנוחה: ${span} ימים`} />
+          <h3>דופק ממוצע</h3>
+          <Line values={days.map((k) => of(k)?.hr?.avg ?? null)} labels={labels} label={`גרף דופק ממוצע: ${span} ימים`} />
         </section>
       </main>
     </div>

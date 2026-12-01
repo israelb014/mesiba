@@ -53,13 +53,14 @@ appId: com.ibfix.mesiba
 - scrollUntilVisible:
     element: "דופק מנוחה"
     direction: DOWN
+- assertVisible: "דופק ממוצע"
 - assertVisible: "9,321"
 - assertVisible: "7 שע' 15 ד' · ציון 82"
 - takeScreenshot: 17m-summary-daily-with-band
 - tapOn:
     id: "sum-tab-weekly"
 - scrollUntilVisible:
-    element: "ממוצע צעדים ביום"
+    element: "דופק ממוצע"
     direction: DOWN
 - takeScreenshot: 17n-summary-weekly-with-band
 - scrollUntilVisible:

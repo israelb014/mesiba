@@ -199,6 +199,8 @@ export interface BandAverages {
   days: number;
   steps: number | null;
   sleepMin: number | null;
+  /** דופק ממוצע יומי — המדד הראשי, כי דופק מנוחה חסר ברוב הימים */
+  avgHr: number | null;
   restingHr: number | null;
 }
 
@@ -210,6 +212,7 @@ export function bandAverages(band: BandDay[], from: DayKey, to: DayKey): BandAve
     days: range.length,
     steps: pick((d) => d.steps),
     sleepMin: pick((d) => d.sleep?.minutes),
+    avgHr: pick((d) => d.hr?.avg),
     restingHr: pick((d) => d.hr?.resting),
   };
 }

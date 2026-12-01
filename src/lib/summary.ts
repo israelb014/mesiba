@@ -78,6 +78,7 @@ export function dailySummary(data: AppData, day: DayKey): Summary {
   const b = bandOf(data.band, day);
   if (b?.steps != null) lines.push({ label: 'צעדים', value: fmtInt(b.steps) });
   if (b?.sleep) lines.push({ label: 'שינה', value: `${fmtDuration(b.sleep.minutes)}${b.sleep.score != null ? ` · ציון ${b.sleep.score}` : ''}` });
+  if (b?.hr?.avg != null) lines.push({ label: 'דופק ממוצע', value: String(b.hr.avg) });
   if (b?.hr?.resting != null) lines.push({ label: 'דופק מנוחה', value: String(b.hr.resting) });
   return { kind: 'daily', from: day, to: day, title: `סיכום יומי · ${fmtDate(day)}`, lines, weights: [] };
 }
@@ -126,6 +127,7 @@ function rangeSummary(data: AppData, kind: 'weekly' | 'monthly', from: DayKey, t
   const band = bandAverages(data.band, from, to);
   if (band.steps != null) lines.push({ label: 'ממוצע צעדים ביום', value: fmtInt(band.steps) });
   if (band.sleepMin != null) lines.push({ label: 'ממוצע שינה בלילה', value: fmtDuration(band.sleepMin) });
+  if (band.avgHr != null) lines.push({ label: 'דופק ממוצע', value: String(Math.round(band.avgHr)) });
   if (band.restingHr != null) lines.push({ label: 'דופק מנוחה ממוצע', value: String(Math.round(band.restingHr)) });
   const d = fromDayKey(from);
   const title =

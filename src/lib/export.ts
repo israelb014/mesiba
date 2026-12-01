@@ -46,6 +46,7 @@ function dayBlock(data: AppData, day: DayKey, water: Map<DayKey, number>): strin
   const b = bandOf(data.band, day);
   lines.push(`צעדים: ${b?.steps != null ? fmtInt(b.steps) : 'אין נתון'}`);
   lines.push(`שינה: ${b?.sleep ? `${fmtDuration(b.sleep.minutes)}${b.sleep.score != null ? ` (ציון ${b.sleep.score})` : ''}` : 'אין נתון'}`);
+  lines.push(`דופק ממוצע: ${b?.hr?.avg != null ? b.hr.avg : 'אין נתון'}`);
   lines.push(`דופק מנוחה: ${b?.hr?.resting != null ? b.hr.resting : 'אין נתון'}`);
   lines.push(
     `אימונים: ${

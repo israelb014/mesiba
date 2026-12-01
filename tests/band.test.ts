@@ -243,8 +243,8 @@ const rich = make({
       hr: { resting: 58, avg: 71, min: 49, max: 142 },
       workouts: [{ start: '2026-12-06T16:00:00Z', minutes: 30, sport: 'running', kcal: 250, avgHr: 140, distanceM: 4200 }],
     }),
-    day('2026-12-07', { steps: 4000, sleep: night(380), hr: { resting: 60, avg: null, min: null, max: null } }),
-    day('2026-12-08', { steps: 6000 }),
+    day('2026-12-07', { steps: 4000, sleep: night(380), hr: { resting: null, avg: 75, min: null, max: null } }),
+    day('2026-12-08', { steps: 6000, hr: { resting: null, avg: 68, min: 50, max: 120 } }),
   ],
 });
 
@@ -269,12 +269,18 @@ describe('ייצוא לניתוח', () => {
       'הרגשה: בחילה, עייפות (בינוני) — אחרי הצהריים',
       'צעדים: 8,432',
       "שינה: 7 שע' 15 ד' (ציון 82)",
+      'דופק ממוצע: 71',
       'דופק מנוחה: 58',
       'אימונים: ריצה 30 ד\' (250 קק"ל, דופק ממוצע 140, 4.2 ק"מ)',
     ]);
   });
+  it('יום בלי דופק מנוחה: הממוצע מופיע, והמנוחה מסומנת כחסרה', () => {
+    const b = block('יום שני');
+    expect(b).toContain('דופק ממוצע: 75');
+    expect(b).toContain('דופק מנוחה: אין נתון');
+  });
   it('יום ריק: אותו מבנה, בלי להמציא נתונים', () => {
-    expect(block('יום שבת')).toEqual(['יום שבת 12.12.26', 'משקל: לא נרשם', 'מים: לא נרשם', 'ארוחות: לא נרשם', 'זריקה: לא', 'הרגשה: לא נרשם', 'צעדים: אין נתון', 'שינה: אין נתון', 'דופק מנוחה: אין נתון', 'אימונים: אין']);
+    expect(block('יום שבת')).toEqual(['יום שבת 12.12.26', 'משקל: לא נרשם', 'מים: לא נרשם', 'ארוחות: לא נרשם', 'זריקה: לא', 'הרגשה: לא נרשם', 'צעדים: אין נתון', 'שינה: אין נתון', 'דופק ממוצע: אין נתון', 'דופק מנוחה: אין נתון', 'אימונים: אין']);
   });
   it('טקסט פשוט בלבד', () => {
     expect(text).not.toMatch(/[<>{}*#|]/);
@@ -287,7 +293,11 @@ describe('סיכומים ודפוסים עם נתוני צמיד', () => {
     const s = dailySummary(rich, '2026-12-06');
     expect(line(s, 'צעדים')).toBe('8,432');
     expect(line(s, 'שינה')).toBe("7 שע' 15 ד' · ציון 82");
+    expect(line(s, 'דופק ממוצע')).toBe('71');
     expect(line(s, 'דופק מנוחה')).toBe('58');
+    // ברוב הימים אין דופק מנוחה: מוצג רק הממוצע
+    expect(line(dailySummary(rich, '2026-12-07'), 'דופק ממוצע')).toBe('75');
+    expect(line(dailySummary(rich, '2026-12-07'), 'דופק מנוחה')).toBeUndefined();
     const partial = dailySummary(rich, '2026-12-08');
     expect(line(partial, 'צעדים')).toBe('6,000');
     expect(line(partial, 'שינה')).toBeUndefined();
@@ -297,12 +307,13 @@ describe('סיכומים ודפוסים עם נתוני צמיד', () => {
     const w = summaryFor(rich, 'weekly', 0, '2026-12-12');
     expect(line(w, 'ממוצע צעדים ביום')).toBe('6,144');
     expect(line(w, 'ממוצע שינה בלילה')).toBe("6 שע' 48 ד'");
-    expect(line(w, 'דופק מנוחה ממוצע')).toBe('59');
+    expect(line(w, 'דופק ממוצע')).toBe('71'); // (71 + 75 + 68) / 3
+    expect(line(w, 'דופק מנוחה ממוצע')).toBe('58'); // רק מהיום היחיד שיש בו
     expect(line(summaryFor(rich, 'monthly', 0, '2026-12-12'), 'ממוצע צעדים ביום')).toBe('6,144');
     expect(line(summaryFor(make(), 'weekly', 0, '2026-12-12'), 'ממוצע צעדים ביום')).toBeUndefined();
   });
   it('ממוצעים מתעלמים מימים בלי הנתון', () => {
-    expect(bandAverages(rich.band, '2026-12-06', '2026-12-12')).toEqual({ days: 3, steps: 6144, sleepMin: 407.5, restingHr: 59 });
+    expect(bandAverages(rich.band, '2026-12-06', '2026-12-12')).toEqual({ days: 3, steps: 6144, sleepMin: 407.5, avgHr: 214 / 3, restingHr: 58 });
     expect(fmtDuration(435)).toBe("7 שע' 15 ד'");
     expect(fmtDuration(45)).toBe("45 ד'");
     expect(fmtDuration(480)).toBe("8 שע'");
