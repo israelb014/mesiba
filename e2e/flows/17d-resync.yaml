@@ -18,11 +18,13 @@ appId: com.ibfix.mesiba
 - takeScreenshot: 17i-settings-band-connected
 - tapOn:
     id: "band-sync"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 200
+# ההודעה "הצמיד סונכרן" קצרה; מה שנבדק הוא שהנתון החדש הגיע
 - extendedWaitUntil:
-    visible: "הצמיד סונכרן"
+    visible: "סנכרן עכשיו"
     timeout: 30000
-- tapOn:
-    id: "btn-back"
+- runFlow: home.yaml
 - runFlow:
     file: tile.yaml
     env:
@@ -35,5 +37,4 @@ appId: com.ibfix.mesiba
     element: "יוגה"
     direction: DOWN
 - takeScreenshot: 17j-body-after-resync
-- tapOn:
-    id: "btn-back"
+- runFlow: home.yaml

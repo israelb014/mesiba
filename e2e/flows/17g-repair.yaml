@@ -9,9 +9,4 @@ appId: com.ibfix.mesiba
 - extendedWaitUntil:
     visible: "9,321"
     timeout: 60000
-- tapOn:
-    id: "btn-back"
-- extendedWaitUntil:
-    visible:
-      id: "home-inject"
-    timeout: 15000
+- runFlow: home.yaml

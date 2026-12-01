@@ -20,8 +20,7 @@ appId: com.ibfix.mesiba
 - assertVisible: "הצמיד עוד לא מחובר"
 - assertVisible: "מתחברים מתוך אפליקציית צמיד הזהב.*"
 - takeScreenshot: 17b-body-not-connected
-- tapOn:
-    id: "btn-back"
+- runFlow: home.yaml
 - tapOn:
     id: "btn-gear"
 - extendedWaitUntil:
@@ -33,5 +32,4 @@ appId: com.ibfix.mesiba
     direction: DOWN
 - assertVisible: "לא מחובר"
 - takeScreenshot: 17c-settings-band-not-connected
-- tapOn:
-    id: "btn-back"
+- runFlow: home.yaml

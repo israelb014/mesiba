@@ -221,12 +221,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await db.saveSettings(next);
         // אחרי חידוש מלאי, התראת המרשם יכולה להישלח שוב בפעם הבאה
         if (cur().meta.rxAlertSent && (next.pensAtHome > 0 || next.dosesLeft > 1)) {
-          await db.saveMeta({ ...cur().meta, rxAlertSent: false });
+          await db.patchMeta({ rxAlertSent: false });
         }
         await refresh();
       },
       async updateMeta(patch) {
-        await db.saveMeta({ ...cur().meta, ...patch });
+        await db.patchMeta(patch);
         await refresh();
       },
       async saveInjection(i) {
@@ -236,17 +236,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const s = cur().settings;
           const pen = consumeDose(s);
           await db.saveSettings({ ...s, dosesLeft: pen.dosesLeft, pensAtHome: pen.pensAtHome });
-          let meta = cur().meta;
-          if (s.dosesLeft === 1) meta = { ...meta, pensFinished: meta.pensFinished + 1 }; // המנה האחרונה בעט
+          const meta0 = cur().meta;
+          const patch: Partial<Meta> = {};
+          if (s.dosesLeft === 1) patch.pensFinished = meta0.pensFinished + 1; // המנה האחרונה בעט
           if (pen.lastDoseAlert) {
-            if (s.rxAlert && !meta.rxAlertSent) {
-              meta = { ...meta, rxAlertSent: true };
+            if (s.rxAlert && !meta0.rxAlertSent) {
+              patch.rxAlertSent = true;
               void sendRxAlert();
             }
-          } else if (meta.rxAlertSent && pen.dosesLeft > 1) {
-            meta = { ...meta, rxAlertSent: false };
+          } else if (meta0.rxAlertSent && pen.dosesLeft > 1) {
+            patch.rxAlertSent = false;
           }
-          if (meta !== cur().meta) await db.saveMeta(meta);
+          if (Object.keys(patch).length) await db.patchMeta(patch);
         }
         await refresh(true);
       },
@@ -276,7 +277,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           startKg: o.startKg,
           injWeekday: o.weekday,
         });
-        await db.saveMeta({ ...cur().meta, seedLastInjection: o.lastInjection });
+        await db.patchMeta({ seedLastInjection: o.lastInjection });
         await refresh();
       },
       async backupNow() {
@@ -284,7 +285,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const meta = { ...cur().meta, lastBackupAt: now.getTime() };
         const saved = await saveFile(backupFileName(now), buildBackup({ ...cur(), meta }, now));
         if (!saved) return false;
-        await db.saveMeta(meta);
+        await db.patchMeta({ lastBackupAt: meta.lastBackupAt });
         await refresh();
         return true;
       },
@@ -363,7 +364,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await refresh();
       },
       async countMeta(key) {
-        await db.saveMeta({ ...cur().meta, [key]: cur().meta[key] + 1 });
+        await db.patchMeta({ [key]: cur().meta[key] + 1 });
         await refresh();
       },
       clearNewBadges() {

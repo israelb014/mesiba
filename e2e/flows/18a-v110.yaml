@@ -31,6 +31,7 @@ appId: com.ibfix.mesiba
     visibilityPercentage: 100
 - tapOn:
     id: "home-bottle"
+    retryTapIfNoChange: false
 - runFlow: badge.yaml
 - extendedWaitUntil:
     visible: "0.7 / 2.0 ליטר"

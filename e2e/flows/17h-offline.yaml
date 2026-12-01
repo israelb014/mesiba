@@ -10,6 +10,7 @@ appId: com.ibfix.mesiba
     visibilityPercentage: 100
 - tapOn:
     id: "band-sync"
+    retryTapIfNoChange: false
 - extendedWaitUntil:
     visible: "סנכרן עכשיו"
     timeout: 60000
@@ -19,8 +20,7 @@ appId: com.ibfix.mesiba
 - assertNotVisible:
     id: "toast"
 - takeScreenshot: 17r-offline-sync-is-silent
-- tapOn:
-    id: "btn-back"
+- runFlow: home.yaml
 - scrollUntilVisible:
     element:
       id: "home-cup"
@@ -28,6 +28,7 @@ appId: com.ibfix.mesiba
     visibilityPercentage: 100
 - tapOn:
     id: "home-cup"
+    retryTapIfNoChange: false
 - runFlow: badge.yaml
 - extendedWaitUntil:
     visible: "0.2 / 2.0 ליטר"
@@ -40,5 +41,4 @@ appId: com.ibfix.mesiba
     visible: "9,321"
     timeout: 15000
 - takeScreenshot: 17s-offline-body
-- tapOn:
-    id: "btn-back"
+- runFlow: home.yaml

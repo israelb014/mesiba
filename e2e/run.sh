@@ -534,7 +534,6 @@ s17_band() {
 }
 
 s18_upgrade_110() {
-  net_off
   adb uninstall $PKG > /dev/null 2>&1 || true
   adb install "$V110_APK" > /dev/null
   adb shell dumpsys package $PKG | sed -n '/versionName/p'
@@ -600,9 +599,10 @@ want 13 && run "13. feeling, badge, patterns" s13_feel_badge
 want 14 && run "14. daily, weekly and monthly summaries" s14_summaries
 want 15 && run "15. migration from 1.0.2 with data" s15_migration
 want 16 && run "16. home screen widget" s16_widget
+want 18 && run "18. upgrade from 1.1.0 with data" s18_upgrade_110
+# אחרון לפני האתחול: התרחיש הזה מדליק את הרשת, וזה מעיר את האפליקציות של האמולטור עצמו
 want 17 && run "17. band: pairing, sync, body screen, 401, offline" s17_band
 net_off
-want 18 && run "18. upgrade from 1.1.0 with data" s18_upgrade_110
 want 8 && run "8. alarms survive reboot" s08_reboot
 
 log "SUMMARY"

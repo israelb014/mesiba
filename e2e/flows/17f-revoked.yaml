@@ -21,6 +21,7 @@ appId: com.ibfix.mesiba
     visibilityPercentage: 100
 - tapOn:
     id: "band-sync"
+    retryTapIfNoChange: false
 - extendedWaitUntil:
     visible:
       id: "band-state"
@@ -30,8 +31,7 @@ appId: com.ibfix.mesiba
 - assertNotVisible:
     id: "band-sync"
 - takeScreenshot: 17p-settings-band-revoked
-- tapOn:
-    id: "btn-back"
+- runFlow: home.yaml
 - runFlow:
     file: tile.yaml
     env:
@@ -41,5 +41,4 @@ appId: com.ibfix.mesiba
     timeout: 15000
 - assertVisible: ".*לא מחובר"
 - takeScreenshot: 17q-body-data-kept-after-revoke
-- tapOn:
-    id: "btn-back"
+- runFlow: home.yaml

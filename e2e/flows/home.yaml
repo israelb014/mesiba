@@ -1,0 +1,23 @@
+# חוזר למסך הבית בכפתור "חזרה" ומוודא שהגענו
+appId: com.ibfix.mesiba
+---
+- tapOn:
+    id: "btn-back"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "home-inject"
+    commands:
+      - tapOn:
+          id: "btn-back"
+          retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 20000

@@ -8,6 +8,7 @@ appId: com.ibfix.mesiba
     visibilityPercentage: 100
 - tapOn:
     id: "home-bottle"
+    retryTapIfNoChange: false
 - runFlow: badge.yaml
 - runFlow:
     file: tile.yaml

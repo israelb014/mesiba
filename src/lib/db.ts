@@ -120,6 +120,15 @@ export async function saveMeta(m: Meta): Promise<void> {
   await (await db()).put('kv', m, 'meta');
 }
 
+/** מעדכן שדות ב-meta מעל מה ששמור כרגע במסד (ולא מעל עותק שאולי התיישן בינתיים) */
+export async function patchMeta(patch: Partial<Meta>): Promise<void> {
+  const d = await db();
+  const tx = d.transaction('kv', 'readwrite');
+  const cur = ((await tx.store.get('meta')) as Partial<Meta> | undefined) ?? {};
+  await tx.store.put({ ...defaultMeta(Date.now()), ...cur, ...patch }, 'meta');
+  await tx.done;
+}
+
 export async function saveKv(key: 'customFoods' | 'foodMemory' | 'bandMeta', value: unknown): Promise<void> {
   await (await db()).put('kv', value, key);
 }
