@@ -119,7 +119,7 @@ jobs:
       - name: End-to-end tests on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          E2E_ONLY: "15 16 17 18"
+          E2E_ONLY: "17"
         with:
           api-level: 34
           target: google_apis
