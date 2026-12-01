@@ -110,6 +110,7 @@ prepare_device() {
 # מצב נקי בלי חלונות הרשאה (לתרחישים שאינם בודקים את הפתיחה הראשונה)
 fresh() {
   adb shell pm clear $PKG > /dev/null
+  sleep 2   # ניקוי הנתונים סוגר גם את המשימה; לא מפעילים מחדש לפני שזה נגמר
   adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
   adb shell dumpsys deviceidle whitelist +$PKG > /dev/null
   adb shell cmd statusbar collapse > /dev/null 2>&1 || true
@@ -353,15 +354,13 @@ s10_upgrade() {
 }
 
 s11_water() {
+  # תזכורת לפי קצב וכפתור בהתראה. 10:00: צפוי 333 מ"ל, נשתה 0 → מאחורי הקצב → תזכורת
   fresh; set_clock "2026-12-06 09:00:00"
   onboard 82 "חמישי"
-  flow 11a-water-app            # רישום מהאפליקציה: בית, מסך מים, כמות חופשית, מחיקה
   go_home
-  # למחרת: 10:00, צפוי 333 מ"ל, נשתה 0 → מאחורי הקצב → תזכורת
-  set_clock "2026-12-07 09:00:00"
-  sleep 20
+  sleep 15
   no_notif 8000 "09:00, no slot with a deficit yet"
-  set_clock "2026-12-07 09:59:30"
+  set_clock "2026-12-06 09:59:30"
   wait_notif 8000
   assert_notif_text "הגיע הזמן לשתות"
   adb shell cmd statusbar expand-notifications; sleep 2
@@ -374,10 +373,15 @@ s11_water() {
   flow 11c-water-after          # 0.2 נספר; מוסיפים שני בקבוקים → 1.6 ליטר
   go_home
   # 12:00: צפוי 667 מ"ל, נשתה 1600 → בקצב → אין תזכורת
-  set_clock "2026-12-07 11:59:30"
+  set_clock "2026-12-06 11:59:30"
   sleep 75
   no_notif 8000 "12:00, ahead of pace"
   shade_shot 11i-no-reminder-when-on-pace
+
+  log "11b. water from the app"
+  fresh; set_clock "2026-12-06 09:00:00"
+  onboard 82 "חמישי"
+  flow 11a-water-app            # בית, מסך מים, כמות חופשית, מחיקה
 }
 
 s12_food() {
@@ -402,7 +406,8 @@ s13_feel_badge() {
 }
 
 s14_summaries() {
-  fresh; set_clock "2026-12-06 20:00:00"
+  # מוצאי שבת 12.12.2026 (השבת יצאה ב-17:17)
+  fresh; set_clock "2026-12-12 20:00:00"
   onboard 82 "שני"
   flow 14-summaries
   sleep 2
@@ -410,13 +415,18 @@ s14_summaries() {
   adb shell dumpsys activity activities | tr -d '\r' | grep -E "ResumedActivity|topResumedActivity" | head -2
   adb shell input keyevent KEYCODE_BACK; sleep 2
   go_home
-  set_clock "2026-12-06 20:59:30"
+  set_clock "2026-12-12 20:59:30"
   wait_notif 7000
   assert_notif_text "הסיכום היומי מוכן"
   shade_shot 14e-daily-summary-notification
-  set_clock "2026-12-13 08:59:30"      # יום ראשון הבא
+  set_clock "2026-12-13 08:59:30"      # יום ראשון בבוקר
   wait_notif_text "הסיכום השבועי מוכן"
   shade_shot 14f-weekly-summary-notification
+
+  log "14b. monthly summary on the 1st"
+  fresh; set_clock "2026-12-31 20:00:00"
+  onboard 82 "שני"
+  go_home
   set_clock "2027-01-01 08:59:30"      # ה-1 לחודש
   wait_notif_text "הסיכום החודשי מוכן"
   shade_shot 14g-monthly-summary-notification

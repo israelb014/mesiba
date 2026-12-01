@@ -175,6 +175,7 @@ public class WaterReminder extends BroadcastReceiver {
             .setContentText("שתית " + NativeState.liters(total) + " מתוך " + NativeState.liters(goal) + " ליטר")
             .setContentIntent(content)
             .setAutoCancel(true)
+            .setGroup("mesiba_water") // קבוצה משלה: כך הכפתורים נשארים גלויים גם כשיש התראות אחרות
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .addAction(0, "בקבוק", bottle)
