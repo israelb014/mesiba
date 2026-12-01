@@ -1,9 +1,10 @@
 import { addDays, atTime, dayKey, weekdayOf } from './dates';
 import { lastInjectionDay, nextInjectionDate, opposite, suggestedSide } from './logic';
 import { windowAt, type BlockedWindow } from './shabbat';
-import { SIDE_LABEL, SITE_LABEL, type DayKey, type Injection, type Settings } from './types';
+import { SIDE_LABEL, SITE_LABEL, type DayKey, type Injection, type Meal, type QuotePick, type Settings } from './types';
+import { isQuiet, QUIET_END, QUIET_START } from './water';
 
-export type PlannedKind = 'inject' | 'repeat' | 'weigh' | 'backup';
+export type PlannedKind = 'inject' | 'repeat' | 'weigh' | 'meal' | 'sumDaily' | 'sumWeekly' | 'sumMonthly' | 'backup';
 
 export interface Planned {
   id: number;
@@ -11,6 +12,8 @@ export interface Planned {
   at: Date;
   title: string;
   body: string;
+  /** לאן לחיצה על ההתראה מובילה */
+  route?: string;
 }
 
 export interface PlanInput {
@@ -22,10 +25,63 @@ export interface PlanInput {
   lastBackupAt: number | null;
   installedAt: number;
   windows: BlockedWindow[];
+  /** המשפט של היום לכל יום, לשילוב בתזכורת השקילה */
+  quotes?: Record<DayKey, QuotePick>;
+  /** הארוחות שכבר נרשמו היום */
+  mealsToday?: Meal[];
 }
 
-export const HORIZON_DAYS = 56; // 8 שבועות
-export const MAX_REPEATS = 120;
+export const HORIZON_DAYS = 56; // 8 שבועות: רק לתזכורת הזריקה עצמה
+export const REPEAT_DAYS = 7;
+export const MAX_REPEATS = 40;
+export const WEIGH_DAYS = 21;
+export const MEAL_DAYS = 7;
+export const SUMMARY_DAYS = 7;
+/** תקציב ההתראות המתוזמנות. אנדרואיד מגביל ל-500 התראות מתוזמנות לאפליקציה; נשארים הרחק מתחת. */
+export const MAX_SCHEDULED = 120;
+/** סדר העדיפות כשצריך לקצץ: זריקה ← שקילה ← ארוחות ← (מים, בצד הנייטיב) ← סיכומים ← גיבוי */
+export const PRIORITY: Record<PlannedKind, number> = {
+  inject: 0,
+  repeat: 0,
+  weigh: 1,
+  meal: 2,
+  sumDaily: 4,
+  sumWeekly: 4,
+  sumMonthly: 4,
+  backup: 5,
+};
+
+/** משאיר לכל היותר max התראות: קודם לפי עדיפות, ובתוך אותה עדיפות הקרובות ביותר */
+export function applyBudget(list: Planned[], max = MAX_SCHEDULED): Planned[] {
+  if (list.length <= max) return [...list].sort((a, b) => a.at.getTime() - b.at.getTime());
+  return [...list]
+    .sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind] || a.at.getTime() - b.at.getTime())
+    .slice(0, max)
+    .sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/** שעות שקט: התראה שנופלת בין 22:00 ל-07:00 זזה לקצה הקרוב */
+export function clampQuiet(t: Date): Date {
+  if (!isQuiet(t)) return t;
+  const k = dayKey(t);
+  return t.getHours() < 12 ? atTime(k, QUIET_END) : atTime(k, QUIET_START);
+}
+
+const MEAL_REMINDERS: { meal: Meal; key: 'mealBreakfast' | 'mealLunch' | 'mealDinner'; title: string }[] = [
+  { meal: 'breakfast', key: 'mealBreakfast', title: 'ארוחת בוקר' },
+  { meal: 'lunch', key: 'mealLunch', title: 'ארוחת צהריים' },
+  { meal: 'dinner', key: 'mealDinner', title: 'ארוחת ערב' },
+];
+
+/** מזיז ליום הבא באותה שעה כל עוד השעה נופלת בשבת/חג */
+function afterBlocked(k: DayKey, hhmm: string, windows: BlockedWindow[]): Date {
+  let at = atTime(k, hhmm);
+  for (let g = 0; g < 6 && windowAt(windows, at); g++) {
+    k = addDays(k, 1);
+    at = atTime(k, hhmm);
+  }
+  return at;
+}
 const HOUR = 3600000;
 const QUIET_FROM = '22:00';
 const DAY_START = '09:00';
@@ -112,7 +168,7 @@ export function planNotifications(input: PlanInput): Planned[] {
   let pendingStart: Date | null = null;
   for (let i = 0; ; i++) {
     const due = addDays(firstDue, 7 * i);
-    const raw = atTime(due, s.injTime);
+    const raw = clampQuiet(atTime(due, s.injTime));
     if (raw.getTime() > until.getTime()) break;
     const at = adjustInjectionReminder(raw, windows);
     if (i === 0) pendingStart = at;
@@ -127,7 +183,8 @@ export function planNotifications(input: PlanInput): Planned[] {
     });
   }
   if (s.repeatOn && pendingStart) {
-    const times = repeatTimes(pendingStart, s.repeatHours, windows, until)
+    const repeatUntil = new Date(Math.max(nowMs, pendingStart.getTime()) + REPEAT_DAYS * 86400000);
+    const times = repeatTimes(pendingStart, s.repeatHours, windows, repeatUntil)
       .filter((t) => t.getTime() > nowMs)
       .slice(0, MAX_REPEATS);
     times.forEach((at, i) =>
@@ -143,18 +200,85 @@ export function planNotifications(input: PlanInput): Planned[] {
 
   // --- שקילה ---
   if (s.weighOn) {
-    for (let d = 0; d <= HORIZON_DAYS; d++) {
+    for (let d = 0; d <= WEIGH_DAYS; d++) {
       const k = addDays(today, d);
       if (!s.weighDays.includes(weekdayOf(k))) continue;
       if (d === 0 && input.weighedToday) continue;
-      const at = atTime(k, s.weighTime);
+      const at = clampQuiet(atTime(k, s.weighTime));
       if (at.getTime() <= nowMs || windowAt(windows, at)) continue;
+      const quote = input.quotes?.[k]?.text;
       out.push({
         id: 3000 + d,
         kind: 'weigh',
         at,
-        title: 'בוקר טוב',
-        body: 'הגיע הזמן להישקל',
+        title: quote ? 'בוקר טוב · הגיע הזמן להישקל' : 'בוקר טוב',
+        body: quote ?? 'הגיע הזמן להישקל',
+      });
+    }
+  }
+
+  // --- ארוחות: רק ארוחה שעוד לא נרשמה ---
+  if (s.mealRemOn) {
+    for (let d = 0; d < MEAL_DAYS; d++) {
+      const k = addDays(today, d);
+      MEAL_REMINDERS.forEach((m, idx) => {
+        if (d === 0 && input.mealsToday?.includes(m.meal)) return;
+        const at = atTime(k, s[m.key]);
+        if (at.getTime() <= nowMs || isQuiet(at) || windowAt(windows, at)) return;
+        out.push({
+          id: 6000 + d * 3 + idx,
+          kind: 'meal',
+          at,
+          title: m.title,
+          body: 'עוד לא נרשמה ביומן. רוצה לרשום עכשיו?',
+          route: `food:${m.meal}`,
+        });
+      });
+    }
+  }
+
+  // --- סיכומים ---
+  if (s.sumDailyOn) {
+    for (let d = 0; d < SUMMARY_DAYS; d++) {
+      const at = atTime(addDays(today, d), s.sumDailyTime);
+      if (at.getTime() <= nowMs || isQuiet(at) || windowAt(windows, at)) continue;
+      out.push({
+        id: 7000 + d,
+        kind: 'sumDaily',
+        at,
+        title: 'הסיכום היומי מוכן',
+        body: 'מים, ארוחות, משקל והרגשה — הכול במקום אחד',
+        route: 'summary:daily',
+      });
+    }
+  }
+  if (s.sumWeeklyOn) {
+    const firstSunday = addDays(today, (7 - weekdayOf(today)) % 7);
+    for (let i = 0; i < 4; i++) {
+      const at = afterBlocked(addDays(firstSunday, 7 * i), '09:00', windows);
+      if (at.getTime() <= nowMs) continue;
+      out.push({
+        id: 7100 + i,
+        kind: 'sumWeekly',
+        at,
+        title: 'הסיכום השבועי מוכן',
+        body: 'משקל, מים, זריקה ותגים של השבוע שעבר',
+        route: 'summary:weekly',
+      });
+    }
+  }
+  if (s.sumMonthlyOn) {
+    for (let i = 0; i < 2; i++) {
+      const first = dayKey(new Date(now.getFullYear(), now.getMonth() + i, 1));
+      const at = afterBlocked(first, '09:00', windows);
+      if (at.getTime() <= nowMs) continue;
+      out.push({
+        id: 7200 + i,
+        kind: 'sumMonthly',
+        at,
+        title: 'הסיכום החודשי מוכן',
+        body: 'החודש שעבר במבט אחד, כולל גרף המשקל',
+        route: 'summary:monthly',
       });
     }
   }
@@ -163,7 +287,7 @@ export function planNotifications(input: PlanInput): Planned[] {
   if (s.backupOn) {
     const base = input.lastBackupAt ?? input.installedAt;
     const dueDay = addDays(dayKey(new Date(base)), Math.max(1, s.backupDays));
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0, added = 0; i < 60 && added < 2; i++) {
       let k = addDays(dueDay, 7 * i);
       let at = atTime(k, '10:00');
       if (at.getTime() > until.getTime()) break;
@@ -172,6 +296,7 @@ export function planNotifications(input: PlanInput): Planned[] {
         at = atTime(k, '10:00');
       }
       if (at.getTime() <= nowMs) continue;
+      added++;
       out.push({
         id: 5000 + i,
         kind: 'backup',
@@ -184,5 +309,5 @@ export function planNotifications(input: PlanInput): Planned[] {
     }
   }
 
-  return out.sort((a, b) => a.at.getTime() - b.at.getTime());
+  return applyBudget(out);
 }

@@ -1,0 +1,53 @@
+# 14. שלושת הסיכומים ושיתוף כתמונה
+appId: com.ibfix.mesiba
+---
+- scrollUntilVisible:
+    element:
+      id: "home-cup"
+    direction: DOWN
+    visibilityPercentage: 100
+- tapOn:
+    id: "home-bottle"
+- runFlow: badge.yaml
+- runFlow:
+    file: tile.yaml
+    env:
+      TILE: "tile-summary"
+- extendedWaitUntil:
+    visible: "סיכום יומי.*"
+    timeout: 15000
+- assertVisible: "0.7 / 2.0 ליטר"
+- assertVisible: "ארוחות שנרשמו"
+- takeScreenshot: 14a-summary-daily
+- tapOn:
+    id: "sum-tab-weekly"
+- extendedWaitUntil:
+    visible: "סיכום שבועי.*"
+    timeout: 15000
+- assertVisible: "ימי עמידה ביעד המים"
+- assertVisible: "לחיים!"
+- takeScreenshot: 14b-summary-weekly
+- tapOn:
+    id: "sum-prev"
+- extendedWaitUntil:
+    visible: "סיכום שבועי · 29.11.*"
+    timeout: 15000
+- tapOn:
+    id: "sum-next"
+- tapOn:
+    id: "sum-tab-monthly"
+- extendedWaitUntil:
+    visible: "סיכום חודשי · דצמבר 2026"
+    timeout: 15000
+- takeScreenshot: 14c-summary-monthly
+- scrollUntilVisible:
+    element:
+      id: "sum-share"
+    direction: DOWN
+- tapOn:
+    id: "sum-share"
+- extendedWaitUntil:
+    notVisible:
+      id: "sum-share"
+    timeout: 30000
+- takeScreenshot: 14d-share-sheet

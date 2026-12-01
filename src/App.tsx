@@ -2,11 +2,22 @@ import { App as CapApp } from '@capacitor/app';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Confetti } from './components/Confetti';
 import { Dialog } from './components/ui';
-import { installApk, isNative } from './lib/native';
+import { badgeById } from './lib/badges';
+import { handleBack } from './lib/back';
+import { dayKey } from './lib/dates';
+import { installApk, isNative, onNativeRoute } from './lib/native';
 import { initNotifications } from './lib/notifications';
-import type { Injection, Weight } from './lib/types';
+import type { SummaryKind } from './lib/summary';
+import { MEALS, type DayKey, type Injection, type Meal, type Weight } from './lib/types';
 import { checkUpdate, type UpdateInfo } from './lib/update';
+import { BadgeIcon, BadgesScreen } from './screens/BadgesScreen';
+import { FeelScreen, PatternsScreen } from './screens/FeelScreen';
+import { FeelSheet } from './screens/FeelSheet';
+import { FoodFlow } from './screens/FoodFlow';
+import { FoodScreen, mealNow } from './screens/FoodScreen';
 import { Home } from './screens/Home';
+import { SummaryScreen } from './screens/SummaryScreen';
+import { WaterScreen } from './screens/WaterScreen';
 import { InjectSheet } from './screens/InjectSheet';
 import { InjectionsScreen } from './screens/InjectionsScreen';
 import { Onboarding } from './screens/Onboarding';
@@ -15,14 +26,20 @@ import { WeighSheet } from './screens/WeighSheet';
 import { WeightScreen } from './screens/WeightScreen';
 import { useStore } from './store';
 
-type Screen = 'home' | 'weight' | 'injections' | 'settings';
-type SheetState = null | { type: 'inject'; edit?: Injection } | { type: 'weigh'; edit?: Weight };
+type Screen = 'home' | 'weight' | 'injections' | 'settings' | 'water' | 'food' | 'feel' | 'patterns' | 'badges' | 'summary';
+type SheetState =
+  | null
+  | { type: 'inject'; edit?: Injection }
+  | { type: 'weigh'; edit?: Weight }
+  | { type: 'feel' }
+  | { type: 'food'; date: DayKey; meal: Meal };
 
 const DAY = 86400000;
 
 export function App() {
-  const { data, actions } = useStore();
+  const { data, actions, newBadges } = useStore();
   const [stack, setStack] = useState<Screen[]>(['home']);
+  const [sumTab, setSumTab] = useState<SummaryKind>('daily');
   const [sheet, setSheet] = useState<SheetState>(null);
   const [burst, setBurst] = useState(0);
   const [now, setNow] = useState(() => new Date());
@@ -42,11 +59,17 @@ export function App() {
   // כפתור "הזרקתי" מההתראה פותח ישר את חלון האישור
   const pendingInject = useRef(false);
   const [injectSignal, setInjectSignal] = useState(0);
+  const pendingRoute = useRef<string | null>(null);
   useEffect(() => {
+    const route = (r: string) => {
+      pendingRoute.current = r;
+      setInjectSignal((n) => n + 1);
+    };
     initNotifications(() => {
       pendingInject.current = true;
       setInjectSignal((n) => n + 1);
-    });
+    }, route);
+    onNativeRoute(route);
   }, []);
   useEffect(() => {
     if (pendingInject.current && onboarded) {
@@ -54,7 +77,29 @@ export function App() {
       setStack(['home']);
       setSheet({ type: 'inject' });
     }
+    // לחיצה על התראה אחרת מנווטת למסך שלה
+    const r = pendingRoute.current;
+    if (r && onboarded) {
+      pendingRoute.current = null;
+      const [name, arg] = r.split(':');
+      setSheet(null);
+      if (name === 'water') setStack(['home', 'water']);
+      else if (name === 'food') {
+        setStack(['home', 'food']);
+        if (MEALS.includes(arg as Meal)) setSheet({ type: 'food', date: dayKey(new Date()), meal: arg as Meal });
+      } else if (name === 'summary') {
+        setSumTab(arg === 'weekly' || arg === 'monthly' ? arg : 'daily');
+        setStack(['home', 'summary']);
+      }
+    }
   }, [injectSignal, onboarded]);
+
+  // תג חדש: קונפטי וחלון קטן
+  const shownBadges = useRef(0);
+  useEffect(() => {
+    if (newBadges.length > shownBadges.current) setBurst((b) => b + 1);
+    shownBadges.current = newBadges.length;
+  }, [newBadges]);
 
   // רענון השעה ותזמון מחדש בכל חזרה לאפליקציה
   useEffect(() => {
@@ -79,6 +124,8 @@ export function App() {
   const back = useRef<() => void>(() => {});
   back.current = () => {
     if (update && progress == null) setUpdate(null);
+    else if (newBadges.length) actions.clearNewBadges();
+    else if (handleBack()) return;
     else if (sheet) setSheet(null);
     else if (stack.length > 1) pop();
     else void CapApp.minimizeApp();
@@ -144,17 +191,16 @@ export function App() {
 
   return (
     <>
-      <div className="stage" key={screen} inert={sheet != null || update != null}>
+      <div className="stage" key={screen} inert={sheet != null || update != null || newBadges.length > 0}>
         {screen === 'home' && (
-          <Home
-            now={now}
-            onInject={() => setSheet({ type: 'inject' })}
-            onWeigh={() => setSheet({ type: 'weigh' })}
-            onOpenWeight={() => push('weight')}
-            onOpenInjections={() => push('injections')}
-            onSettings={() => push('settings')}
-          />
+          <Home now={now} onInject={() => setSheet({ type: 'inject' })} onWeigh={() => setSheet({ type: 'weigh' })} onFeel={() => setSheet({ type: 'feel' })} open={push} />
         )}
+        {screen === 'water' && <WaterScreen onBack={pop} onOtherDrink={() => setSheet({ type: 'food', date: dayKey(new Date()), meal: mealNow() })} />}
+        {screen === 'food' && <FoodScreen onBack={pop} onAdd={(date, meal) => setSheet({ type: 'food', date, meal })} toast={toast} />}
+        {screen === 'feel' && <FeelScreen onBack={pop} onAdd={() => setSheet({ type: 'feel' })} onPatterns={() => push('patterns')} />}
+        {screen === 'patterns' && <PatternsScreen onBack={pop} />}
+        {screen === 'badges' && <BadgesScreen onBack={pop} />}
+        {screen === 'summary' && <SummaryScreen onBack={pop} initial={sumTab} toast={toast} />}
         {screen === 'weight' && (
           <WeightScreen onBack={pop} onEdit={(w) => setSheet({ type: 'weigh', edit: w })} onAdd={() => setSheet({ type: 'weigh' })} />
         )}
@@ -187,6 +233,46 @@ export function App() {
             }
           }}
         />
+      )}
+
+      {sheet?.type === 'feel' && (
+        <FeelSheet
+          onClose={() => setSheet(null)}
+          onSaved={() => {
+            setSheet(null);
+            toast('נרשם');
+          }}
+        />
+      )}
+      {sheet?.type === 'food' && <FoodFlow date={sheet.date} meal={sheet.meal} onClose={() => setSheet(null)} toast={toast} />}
+
+      {newBadges.length > 0 && !sheet && (
+        <Dialog
+          title={newBadges.length === 1 ? 'תג חדש!' : `${newBadges.length} תגים חדשים!`}
+          confirm="יש!"
+          cancel={null}
+          onConfirm={actions.clearNewBadges}
+          onCancel={actions.clearNewBadges}
+        >
+          <ul className="new-badges" id="new-badges">
+            {newBadges.map((id) => {
+              const b = badgeById(id);
+              return (
+                b && (
+                  <li key={id}>
+                    <span className="badge-ic got">
+                      <BadgeIcon icon={b.icon} size={26} />
+                    </span>
+                    <div>
+                      <b>{b.name}</b>
+                      <small>{b.how}</small>
+                    </div>
+                  </li>
+                )
+              );
+            })}
+          </ul>
+        </Dialog>
       )}
 
       {update && (

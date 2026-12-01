@@ -29,6 +29,7 @@ appId: com.ibfix.mesiba
 - extendedWaitUntil:
     visible: "הנתונים שוחזרו"
     timeout: 20000
+- runFlow: badge.yaml
 - assertVisible: "גיבוי אחרון:.*"
 - takeScreenshot: 09g-restored
 - tapOn:

@@ -44,3 +44,22 @@ export function windowAt(windows: BlockedWindow[], t: Date): BlockedWindow | nul
   for (const w of windows) if (ms >= w.start.getTime() && ms <= w.end.getTime()) return w;
   return null;
 }
+
+const restCache = new Map<string, Set<string>>();
+
+/** ימי מנוחה בטווח (מפתחות יום): שבתות וימי חג. ביום כזה לא נשבר רצף. */
+export function restDays(from: Date, to: Date): Set<string> {
+  const key = `${from.toDateString()}|${to.toDateString()}`;
+  const hit = restCache.get(key);
+  if (hit) return hit;
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  const out = new Set<string>();
+  const windows = blockedWindows(from, to);
+  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12, 0, 0, 0);
+  for (; d.getTime() <= to.getTime() + DAY; d.setDate(d.getDate() + 1)) {
+    if (d.getDay() === 6 || windowAt(windows, d)) out.add(`${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`);
+  }
+  if (restCache.size > 8) restCache.clear();
+  restCache.set(key, out);
+  return out;
+}

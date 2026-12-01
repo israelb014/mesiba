@@ -1,0 +1,53 @@
+# 15. אחרי התקנת הגרסה החדשה מעל 1.0.2: הנתונים עברו migration ונשמרו
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible:
+      id: "new-badges"
+    timeout: 120000
+- assertVisible: "הדקירה הראשונה"
+- assertVisible: "עליתי, ראיתי, שרדתי"
+- takeScreenshot: 15b-badges-after-migration
+- tapOn:
+    id: "dlg-confirm"
+- assertVisible: "81.5"
+- assertVisible: "ירדת"
+- assertVisible: ".*צד ימין.*"
+- assertVisible:
+    id: "home-quote"
+- scrollUntilVisible:
+    element:
+      id: "tile-summary"
+    direction: DOWN
+    visibilityPercentage: 100
+- assertVisible: "0.0 / 2.0 ליטר"
+- takeScreenshot: 15c-home-after-migration
+- scrollUntilVisible:
+    element:
+      id: "home-ring"
+    direction: UP
+- tapOn:
+    id: "home-ring"
+- extendedWaitUntil:
+    visible: "הזריקות שלי"
+    timeout: 15000
+- assertVisible: "נותרו 3 מתוך 4"
+- assertVisible: "שמאל"
+- tapOn:
+    id: "btn-back"
+- tapOn:
+    id: "btn-gear"
+- extendedWaitUntil:
+    visible: "הגדרות"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "set-water-goal"
+    direction: DOWN
+- takeScreenshot: 15d-settings-new-groups
+- scrollUntilVisible:
+    element: "גרסה נוכחית"
+    direction: DOWN
+- assertVisible: ".*${VERSION}.*"
+- tapOn:
+    id: "btn-back"

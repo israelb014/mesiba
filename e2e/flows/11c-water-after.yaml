@@ -1,0 +1,23 @@
+# 11. אחרי הכפתור בהתראה: הכוס נרשמה, ומוסיפים שתייה כדי לעמוד בקצב
+appId: com.ibfix.mesiba
+---
+- runFlow: start.yaml
+- scrollUntilVisible:
+    element:
+      id: "home-cup"
+    direction: DOWN
+    visibilityPercentage: 100
+- extendedWaitUntil:
+    visible: "0.2 / 2.0 ליטר"
+    timeout: 20000
+- takeScreenshot: 11h-cup-from-notification-counted
+- tapOn:
+    id: "home-bottle"
+- extendedWaitUntil:
+    visible: "0.9 / 2.0 ליטר"
+    timeout: 15000
+- tapOn:
+    id: "home-bottle"
+- extendedWaitUntil:
+    visible: "1.6 / 2.0 ליטר"
+    timeout: 15000

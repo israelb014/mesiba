@@ -1,11 +1,16 @@
 import { Sparkline } from '../components/Chart';
-import { PlusIcon } from '../components/Icons';
+import { BarsIcon, BottleIcon, CupIcon, ForkIcon, HeartIcon, MedalIcon, PlusIcon } from '../components/Icons';
+import { MiniRing } from '../components/MiniRing';
 import { Ring } from '../components/Ring';
 import { Header } from '../components/ui';
-import { addDays, dayKey, fmtDate, fmtKg, weekdayOf } from '../lib/dates';
-import { countdown, lastInjectionDay, suggestedSide } from '../lib/logic';
+import { addDays, dayKey, diffDays, fmtDate, fmtKg, weekdayOf } from '../lib/dates';
+import { countdown, lastInjectionDay, lastInjectionOf, suggestedSide } from '../lib/logic';
+import { quoteOf } from '../lib/quotes';
 import { SIDE_LABEL, WEEKDAYS } from '../lib/types';
+import { fmtLiters, waterOfDay } from '../lib/water';
 import { useStore } from '../store';
+
+export type HomeTarget = 'weight' | 'injections' | 'settings' | 'water' | 'food' | 'feel' | 'badges' | 'summary';
 
 function daysText(n: number): string {
   if (n === 1) return 'יום אחד';
@@ -17,18 +22,16 @@ export function Home({
   now,
   onInject,
   onWeigh,
-  onOpenWeight,
-  onOpenInjections,
-  onSettings,
+  onFeel,
+  open,
 }: {
   now: Date;
   onInject: () => void;
   onWeigh: () => void;
-  onOpenWeight: () => void;
-  onOpenInjections: () => void;
-  onSettings: () => void;
+  onFeel: () => void;
+  open: (t: HomeTarget) => void;
 }) {
-  const { data } = useStore();
+  const { data, actions } = useStore();
   const { settings: s, injections, weights, meta } = data;
   const today = dayKey(now);
   const cd = countdown(lastInjectionDay(injections, meta.seedLastInjection), s.injWeekday, today);
@@ -38,12 +41,23 @@ export function Home({
   const current = last?.kg ?? s.startKg;
   const start = s.startKg ?? weights[0]?.kg ?? null;
   const diff = current != null && start != null ? start - current : null;
+  const waterMl = waterOfDay(data, today);
+
+  // ביום הזריקה ובשלושת הימים שאחריה: הזמנה עדינה לרשום איך היא מרגישה
+  const lastInj = lastInjectionOf(injections);
+  const sinceInj = lastInj ? diffDays(dayKey(new Date(lastInj.at)), today) : null;
+  const feltToday = data.feelings.some((f) => dayKey(new Date(f.at)) === today);
+  const invite = !feltToday && (cd.days === 0 || (sinceInj != null && sinceInj >= 0 && sinceInj <= 3));
 
   return (
     <div className="screen">
-      <Header title="מסיבה בתחת שלי" onGear={onSettings} />
+      <Header title="מסיבה בתחת שלי" onGear={() => open('settings')} />
       <main className="home">
-        <button id="home-ring" className="ring-btn" onClick={onOpenInjections}>
+        <p id="home-quote" className="quote">
+          {quoteOf(meta.quotePlan, today)}
+        </p>
+
+        <button id="home-ring" className="ring-btn" onClick={() => open('injections')}>
           <Ring progress={cd.days <= 0 ? 1 : cd.progress} warn={late}>
             {cd.days === 0 ? (
               <>
@@ -76,7 +90,14 @@ export function Home({
           הזרקתי
         </button>
 
-        <section id="home-weight" className="card wcard" onClick={onOpenWeight}>
+        {invite && (
+          <button id="home-feel-invite" className="invite" onClick={onFeel}>
+            <HeartIcon size={18} />
+            <span>איך את מרגישה היום? אפשר לרשום בשנייה</span>
+          </button>
+        )}
+
+        <section id="home-weight" className="card wcard" onClick={() => open('weight')}>
           <div className="wcard-top">
             <div className="wcard-num">
               <strong>{current != null ? fmtKg(current) : '—'}</strong>
@@ -103,6 +124,59 @@ export function Home({
             </button>
           </div>
         </section>
+
+        <section id="home-water" className="card water-card" onClick={() => open('water')}>
+          <MiniRing progress={waterMl / s.waterGoalMl} size={58} stroke={8} />
+          <div className="water-txt">
+            <strong id="home-water-total">
+              {fmtLiters(waterMl)} / {fmtLiters(s.waterGoalMl)} ליטר
+            </strong>
+            <span>מים</span>
+          </div>
+          <div className="water-btns">
+            <button
+              id="home-bottle"
+              className="quick"
+              onClick={(e) => {
+                e.stopPropagation();
+                void actions.addDrink(s.bottleMl, 'bottle');
+              }}
+            >
+              <BottleIcon size={20} />
+              בקבוק
+            </button>
+            <button
+              id="home-cup"
+              className="quick"
+              onClick={(e) => {
+                e.stopPropagation();
+                void actions.addDrink(s.cupMl, 'cup');
+              }}
+            >
+              <CupIcon size={20} />
+              כוס
+            </button>
+          </div>
+        </section>
+
+        <nav className="tiles" aria-label="עוד">
+          <button id="tile-food" className="card tile" onClick={() => open('food')}>
+            <ForkIcon size={24} />
+            <span>אוכל</span>
+          </button>
+          <button id="tile-feel" className="card tile" onClick={() => open('feel')}>
+            <HeartIcon size={24} />
+            <span>איך אני מרגישה</span>
+          </button>
+          <button id="tile-badges" className="card tile" onClick={() => open('badges')}>
+            <MedalIcon size={24} />
+            <span>תגים</span>
+          </button>
+          <button id="tile-summary" className="card tile" onClick={() => open('summary')}>
+            <BarsIcon size={24} />
+            <span>סיכומים</span>
+          </button>
+        </nav>
       </main>
     </div>
   );

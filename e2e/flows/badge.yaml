@@ -1,0 +1,17 @@
+# סוגר את חלון "תג חדש" אם הוא מופיע
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible:
+      id: "new-badges"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "new-badges"
+    commands:
+      - tapOn:
+          id: "dlg-confirm"
+      - waitForAnimationToEnd:
+          timeout: 2000

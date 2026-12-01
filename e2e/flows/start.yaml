@@ -1,0 +1,12 @@
+# ממתין שהאפליקציה תעלה (מסך הבית, או חלון "תג חדש" שמעליו) וסוגר את חלון התג אם יש
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible:
+      id: "home-inject|new-badges"
+    timeout: 120000
+- runFlow: badge.yaml
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 20000

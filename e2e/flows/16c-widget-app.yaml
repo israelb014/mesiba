@@ -1,0 +1,24 @@
+# 16. מה שנרשם מהווידג'ט מופיע באפליקציה
+appId: com.ibfix.mesiba
+---
+- extendedWaitUntil:
+    visible:
+      id: "btn-back|new-badges|home-inject"
+    timeout: 60000
+- runFlow: badge.yaml
+- tapOn:
+    id: "btn-back"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "home-cup"
+    direction: DOWN
+    visibilityPercentage: 100
+- extendedWaitUntil:
+    visible: "0.9 / 2.0 ליטר"
+    timeout: 20000
+- takeScreenshot: 16e-app-after-widget

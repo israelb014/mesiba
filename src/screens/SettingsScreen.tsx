@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Dialog, Header, NumberValue, PickerValue, Row, SelectValue, Toggle } from '../components/ui';
 import { parseBackup } from '../lib/backup';
 import { fmtDate } from '../lib/dates';
-import { isIgnoringBattery, isNative, requestIgnoreBattery } from '../lib/native';
+import { isIgnoringBattery, isNative, pinWidget, requestIgnoreBattery } from '../lib/native';
 import { hasNotificationPermission, requestNotificationPermission } from '../lib/notifications';
 import { DOSES, SITE_LABEL, WEEKDAYS, WEEKDAYS_SHORT, type Side, type Site } from '../lib/types';
 import { APP_VERSION } from '../lib/update';
@@ -142,6 +142,110 @@ export function SettingsScreen({
             <em>ק"ג</em>
           </Row>
         </section>
+
+        <section className="card set" id="set-water">
+          <h2>שתייה</h2>
+          <Row label="יעד יומי">
+            <NumberValue id="set-water-goal" label="יעד מים יומי" value={s.waterGoalMl} min={500} max={6000} onChange={(v) => v != null && set({ waterGoalMl: v })} />
+            <em>מ"ל</em>
+          </Row>
+          <Row label="בקבוק">
+            <NumberValue id="set-bottle" label="גודל בקבוק" value={s.bottleMl} min={50} max={3000} onChange={(v) => v != null && set({ bottleMl: v })} />
+            <em>מ"ל</em>
+          </Row>
+          <Row label="כוס">
+            <NumberValue id="set-cup" label="גודל כוס" value={s.cupMl} min={50} max={1000} onChange={(v) => v != null && set({ cupMl: v })} />
+            <em>מ"ל</em>
+          </Row>
+          <div className="sep" />
+          <Row label="תזכורות שתייה" hint="רק כשאת מאחורי הקצב של היעד">
+            <Toggle id="set-water-rem" label="תזכורות שתייה" on={s.waterRemOn} onChange={(v) => set({ waterRemOn: v })} />
+          </Row>
+          {s.waterRemOn && (
+            <>
+              <Row label="כל כמה זמן">
+                <SelectValue
+                  label="מרווח תזכורות שתייה"
+                  value={s.waterRemEveryMin}
+                  options={[60, 90, 120, 180, 240].map((v) => ({ v, l: v === 60 ? 'כל שעה' : v === 90 ? 'כל שעה וחצי' : v === 120 ? 'כל שעתיים' : `כל ${v / 60} שעות` }))}
+                  onChange={(v) => set({ waterRemEveryMin: v })}
+                />
+              </Row>
+              <Row label="משעה">
+                <PickerValue type="time" label="תזכורות שתייה משעה" value={s.waterRemFrom} display={s.waterRemFrom} onChange={(v) => set({ waterRemFrom: v })} />
+              </Row>
+              <Row label="עד שעה">
+                <PickerValue type="time" label="תזכורות שתייה עד שעה" value={s.waterRemTo} display={s.waterRemTo} onChange={(v) => set({ waterRemTo: v })} />
+              </Row>
+            </>
+          )}
+        </section>
+
+        <section className="card set" id="set-food">
+          <h2>אוכל</h2>
+          <Row label="תזכורות ארוחה" hint="רק לארוחה שעוד לא נרשמה">
+            <Toggle id="set-meal-rem" label="תזכורות ארוחה" on={s.mealRemOn} onChange={(v) => set({ mealRemOn: v })} />
+          </Row>
+          {s.mealRemOn && (
+            <>
+              <Row label="בוקר">
+                <PickerValue type="time" label="תזכורת ארוחת בוקר" value={s.mealBreakfast} display={s.mealBreakfast} onChange={(v) => set({ mealBreakfast: v })} />
+              </Row>
+              <Row label="צהריים">
+                <PickerValue type="time" label="תזכורת ארוחת צהריים" value={s.mealLunch} display={s.mealLunch} onChange={(v) => set({ mealLunch: v })} />
+              </Row>
+              <Row label="ערב">
+                <PickerValue type="time" label="תזכורת ארוחת ערב" value={s.mealDinner} display={s.mealDinner} onChange={(v) => set({ mealDinner: v })} />
+              </Row>
+            </>
+          )}
+        </section>
+
+        <section className="card set" id="set-summaries">
+          <h2>סיכומים</h2>
+          <Row label="סיכום יומי">
+            <Toggle id="set-sum-daily" label="סיכום יומי" on={s.sumDailyOn} onChange={(v) => set({ sumDailyOn: v })} />
+          </Row>
+          {s.sumDailyOn && (
+            <Row label="שעה">
+              <PickerValue type="time" label="שעת הסיכום היומי" value={s.sumDailyTime} display={s.sumDailyTime} onChange={(v) => set({ sumDailyTime: v })} />
+            </Row>
+          )}
+          <Row label="סיכום שבועי" hint="ביום ראשון ב-09:00">
+            <Toggle id="set-sum-weekly" label="סיכום שבועי" on={s.sumWeeklyOn} onChange={(v) => set({ sumWeeklyOn: v })} />
+          </Row>
+          <Row label="סיכום חודשי" hint="ב-1 לחודש ב-09:00">
+            <Toggle id="set-sum-monthly" label="סיכום חודשי" on={s.sumMonthlyOn} onChange={(v) => set({ sumMonthlyOn: v })} />
+          </Row>
+          <p className="set-note">אין התראות בין 22:00 ל-07:00, וגם לא בשבת ובחג.</p>
+        </section>
+
+        {isNative && (
+          <section className="card set" id="set-widget">
+            <h2>ווידג'ט</h2>
+            <div className="set-btns">
+              <button
+                id="set-widget-medium"
+                className="btn btn-ghost"
+                onClick={async () => {
+                  if (!(await pinWidget('medium'))) toast('המסך הראשי שלך לא תומך בהוספה מכאן. לחיצה ארוכה על המסך הראשי ← ווידג\'טים');
+                }}
+              >
+                זריקה ומים
+              </button>
+              <button
+                id="set-widget-small"
+                className="btn btn-ghost"
+                onClick={async () => {
+                  if (!(await pinWidget('small'))) toast('המסך הראשי שלך לא תומך בהוספה מכאן. לחיצה ארוכה על המסך הראשי ← ווידג\'טים');
+                }}
+              >
+                זריקה
+              </button>
+            </div>
+            <p className="set-note">מוסיף ווידג'ט למסך הבית של הטלפון.</p>
+          </section>
+        )}
 
         <section className="card set">
           <h2>עטים</h2>

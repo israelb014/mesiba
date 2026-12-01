@@ -1,0 +1,11 @@
+# גולל את מסך הבית עד האריח ולוחץ עליו (env: TILE)
+appId: com.ibfix.mesiba
+---
+- scrollUntilVisible:
+    element:
+      id: ${TILE}
+    direction: DOWN
+    visibilityPercentage: 100
+    timeout: 20000
+- tapOn:
+    id: ${TILE}

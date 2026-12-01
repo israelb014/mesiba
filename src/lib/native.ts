@@ -5,10 +5,38 @@ interface MesibaPlugin {
   requestIgnoreBattery(): Promise<void>;
   saveFile(o: { name: string; content: string; mime: string }): Promise<{ saved: boolean }>;
   installApk(o: { url: string }): Promise<void>;
-  addListener(
-    event: 'downloadProgress',
-    cb: (e: { percent: number }) => void,
-  ): Promise<PluginListenerHandle>;
+  syncState(o: { json: string }): Promise<void>;
+  drainPending(): Promise<{ items: PendingDrink[] }>;
+  consumeRoute(): Promise<{ route: string | null }>;
+  shareImage(o: { name: string; base64: string; text: string }): Promise<void>;
+  scanBarcode(): Promise<{ code: string | null; denied?: boolean }>;
+  pinWidget(o: { size: 'small' | 'medium' }): Promise<{ supported: boolean }>;
+  addListener(event: 'downloadProgress', cb: (e: { percent: number }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'pendingWater', cb: () => void): Promise<PluginListenerHandle>;
+  addListener(event: 'route', cb: (e: { route: string }) => void): Promise<PluginListenerHandle>;
+}
+
+/** שתייה שנרשמה בצד הנייטיב (כפתור בהתראה או בווידג'ט) ומחכה להיכנס למסד */
+export interface PendingDrink {
+  at: number;
+  ml: number;
+  kind: 'bottle' | 'cup';
+  src: 'notif' | 'widget';
+}
+
+/** תמונת המצב שהצד הנייטיב צריך: לווידג'ט, לתזכורות המים ולכפתורי הרישום המהיר */
+export interface NativeState {
+  v: 1;
+  day: string;
+  waterMl: number;
+  lastDrinkAt: number | null;
+  goalMl: number;
+  bottleMl: number;
+  cupMl: number;
+  rem: { on: boolean; everyMin: number; from: string; to: string };
+  blocked: [number, number][];
+  blockedUntil: number;
+  inj: { next: string; last: string | null; side: string; dose: string };
 }
 
 const Mesiba = registerPlugin<MesibaPlugin>('Mesiba');
@@ -46,10 +74,80 @@ export async function installApk(url: string, onProgress: (p: number) => void): 
     window.open(url, '_blank');
     return;
   }
-  const h = await Mesiba.addListener('downloadProgress', (e) => onProgress(e.percent));
+  const h = await Mesiba.addListener('downloadProgress', (e: { percent: number }) => onProgress(e.percent));
   try {
     await Mesiba.installApk({ url });
   } finally {
     h.remove();
+  }
+}
+
+let lastState = '';
+
+export async function syncNativeState(state: NativeState): Promise<void> {
+  if (!isNative) return;
+  const json = JSON.stringify(state);
+  if (json === lastState) return;
+  lastState = json;
+  try {
+    await Mesiba.syncState({ json });
+  } catch (e) {
+    lastState = '';
+    console.warn('syncState', e);
+  }
+}
+
+export async function drainPendingDrinks(): Promise<PendingDrink[]> {
+  if (!isNative) return [];
+  try {
+    return (await Mesiba.drainPending()).items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export function onPendingWater(cb: () => void): void {
+  if (isNative) void Mesiba.addListener('pendingWater', cb);
+}
+
+/** ניווט שהגיע מהצד הנייטיב (לחיצה על תזכורת המים) */
+export function onNativeRoute(cb: (route: string) => void): void {
+  if (!isNative) return;
+  void Mesiba.addListener('route', (e) => e.route && cb(e.route));
+  void Mesiba.consumeRoute()
+    .then((r) => r.route && cb(r.route))
+    .catch(() => {});
+}
+
+/** משתף תמונת PNG דרך חלון השיתוף של אנדרואיד */
+export async function shareImage(name: string, dataUrl: string, text: string): Promise<void> {
+  const base64 = dataUrl.split(',')[1] ?? '';
+  if (isNative) {
+    await Mesiba.shareImage({ name, base64, text });
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = name;
+  a.click();
+}
+
+/** סורק ברקוד במצלמה. null = בוטל או לא זמין (עוברים להקלדה). ההרשאה מתבקשת כאן, בסריקה הראשונה. */
+export async function scanBarcode(): Promise<{ code: string | null; denied: boolean }> {
+  if (!isNative) return { code: null, denied: false };
+  try {
+    const r = await Mesiba.scanBarcode();
+    return { code: r.code ?? null, denied: !!r.denied };
+  } catch {
+    return { code: null, denied: false };
+  }
+}
+
+export async function pinWidget(size: 'small' | 'medium'): Promise<boolean> {
+  if (!isNative) return false;
+  try {
+    return (await Mesiba.pinWidget({ size })).supported;
+  } catch {
+    return false;
   }
 }

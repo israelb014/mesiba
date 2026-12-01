@@ -1,0 +1,61 @@
+# 12. אוכל: הוספת מאכל בחיפוש לארוחת הצהריים
+appId: com.ibfix.mesiba
+---
+- runFlow:
+    file: tile.yaml
+    env:
+      TILE: "tile-food"
+- extendedWaitUntil:
+    visible:
+      id: "meal-add-lunch"
+    timeout: 15000
+- takeScreenshot: 12a-food-empty
+- tapOn:
+    id: "meal-add-lunch"
+- extendedWaitUntil:
+    visible:
+      id: "food-search"
+    timeout: 15000
+- assertVisible: "הוספה לצהריים"
+- takeScreenshot: 12b-food-add-sheet
+- tapOn:
+    id: "food-search"
+- inputText: "5"
+- extendedWaitUntil:
+    visible: "מהמאגר"
+    timeout: 30000
+- takeScreenshot: 12c-food-search-results
+- tapOn:
+    text: ".*5.*"
+    below: "מהמאגר"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "amount-in"
+    timeout: 15000
+- assertVisible: "קק\"ל"
+- takeScreenshot: 12d-food-amount
+- tapOn:
+    id: "sheet-save"
+- extendedWaitUntil:
+    visible:
+      id: "new-badges"
+    timeout: 15000
+- assertVisible: "כתבתי, אז זה קרה"
+- tapOn:
+    id: "dlg-confirm"
+- extendedWaitUntil:
+    visible:
+      id: "meal-add-lunch"
+    timeout: 15000
+- assertVisible: ".* גרם · .*"
+- assertNotVisible:
+    id: "food-kcal"
+    text: "0"
+- takeScreenshot: 12e-food-diary
+- tapOn:
+    id: "btn-back"
+- extendedWaitUntil:
+    visible:
+      id: "home-inject"
+    timeout: 15000
