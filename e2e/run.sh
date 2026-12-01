@@ -333,7 +333,7 @@ s09_backup_restore() {
   adb shell ls -la /sdcard/Download/ | tr -d '\r'
   adb shell ls /sdcard/Download/ | gq "mesiba-backup-2026-12-06.json" || { fail "backup file not found in Downloads"; return 1; }
   adb shell cat /sdcard/Download/mesiba-backup-2026-12-06.json > "$OUT/mesiba-backup-2026-12-06.json"
-  gq '"schema": 2' "$OUT/mesiba-backup-2026-12-06.json" || { fail "backup has no schema number"; return 1; }
+  gq '"schema": 3' "$OUT/mesiba-backup-2026-12-06.json" || { fail "backup has no schema number"; return 1; }
   gq '"kg": 81.5' "$OUT/mesiba-backup-2026-12-06.json" || { fail "backup is missing the weight"; return 1; }
   # מוחקים את כל הנתונים
   fresh

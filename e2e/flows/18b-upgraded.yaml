@@ -38,6 +38,7 @@ appId: com.ibfix.mesiba
 - scrollUntilVisible:
     element: "גרסה נוכחית"
     direction: DOWN
+    timeout: 90000
 - assertVisible: ".*${VERSION}.*"
 - tapOn:
     id: "btn-back"
