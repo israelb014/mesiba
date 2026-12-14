@@ -91,7 +91,7 @@ jobs:
         with:
           name: apk
           path: mesiba.apk
-          retention-days: 14
+          retention-days: 1
 
   e2e:
     needs: [plan, build]
@@ -167,7 +167,7 @@ jobs:
         with:
           name: e2e-screenshots-${{ matrix.group.name }}
           path: e2e/out
-          retention-days: 14
+          retention-days: 1
 
   publish:
     needs: [build, e2e]
