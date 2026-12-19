@@ -11,3 +11,8 @@ e2e/out
 *.lineage
 .env
 .env.*
+# security audit: secrets, keys, local databases
+*.pem
+keystore.properties
+*.db
+*.sqlite
