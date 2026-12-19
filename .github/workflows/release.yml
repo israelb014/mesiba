@@ -16,10 +16,6 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-env:
-  # אפליקציה אישית בהתקנה ידנית: ה-keystore והסיסמה שמורים בריפו בכוונה.
-  # אסור להחליף את ה-keystore אי פעם — אחרת עדכונים לא יותקנו.
-  MESIBA_KEYSTORE_PASSWORD: xtPfc57uvyiNCqKQbqVv
 
 jobs:
   plan:
@@ -74,13 +70,25 @@ jobs:
         id: ver
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Build signed APK
+      - name: Build APK (unsigned)
         working-directory: android
         run: |
           ./gradlew assembleRelease --no-daemon \
             -PappVersionName=${{ steps.ver.outputs.version }} \
             -PappVersionCode=${{ github.run_number }}
 
+      - name: Sign APK (old key v1/v2 + new key v3 with lineage)
+        env:
+          ANDROID_OLD_KEYSTORE_BASE64: ${{ secrets.ANDROID_OLD_KEYSTORE_BASE64 }}
+          ANDROID_OLD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_OLD_KEYSTORE_PASSWORD }}
+          ANDROID_OLD_KEY_ALIAS: ${{ secrets.ANDROID_OLD_KEY_ALIAS }}
+          ANDROID_OLD_KEY_PASSWORD: ${{ secrets.ANDROID_OLD_KEY_PASSWORD }}
+          ANDROID_NEW_KEYSTORE_BASE64: ${{ secrets.ANDROID_NEW_KEYSTORE_BASE64 }}
+          ANDROID_NEW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_NEW_KEYSTORE_PASSWORD }}
+          ANDROID_NEW_KEY_ALIAS: ${{ secrets.ANDROID_NEW_KEY_ALIAS }}
+          ANDROID_NEW_KEY_PASSWORD: ${{ secrets.ANDROID_NEW_KEY_PASSWORD }}
+          ANDROID_SIGNING_LINEAGE_BASE64: ${{ secrets.ANDROID_SIGNING_LINEAGE_BASE64 }}
+        run: bash scripts/sign-apk.sh android/app/build/outputs/apk/release/app-release-unsigned.apk android/app/build/outputs/apk/release/app-release.apk
       - name: Verify signature
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)

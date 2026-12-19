@@ -22,18 +22,9 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    signingConfigs {
-        release {
-            // keystore קבוע ששמור בריפו. אסור להחליף אותו — אחרת עדכונים לא יותקנו.
-            storeFile rootProject.file('keystore/mesiba-release.jks')
-            storePassword System.getenv('MESIBA_KEYSTORE_PASSWORD') ?: ''
-            keyAlias 'mesiba'
-            keyPassword System.getenv('MESIBA_KEYSTORE_PASSWORD') ?: ''
-        }
-    }
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            // Unsigned here: CI signs the APK afterwards with scripts/sign-apk.sh (key rotation, v3 lineage).
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
